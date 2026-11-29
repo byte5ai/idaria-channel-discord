@@ -2,11 +2,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { rosterStatusOf } from '@omadia/channel-sdk';
+import { rosterStatusOf } from '@idaria/channel-sdk';
 
 import { DiscordRosterProvider, MAX_LISTED_MEMBERS, readRoster, type RosterMember, type RosterSource, guildMembersOf } from '../src/roster.js';
 
-const BOT: RosterMember = { id: 'bot', username: 'omadia', isBot: true };
+const BOT: RosterMember = { id: 'bot', username: 'idaria', isBot: true };
 const ULI: RosterMember = { id: 'u1', username: 'uli', displayName: 'Uli', isBot: false };
 const MAX: RosterMember = { id: 'u2', username: 'max', isBot: false };
 

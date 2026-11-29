@@ -1,4 +1,4 @@
-// Native facilitators in Discord (byte5ai/omadia-channel-discord#6, spec 2043
+// Native facilitators in Discord (byte5ai/idaria-channel-discord#6, spec 2043
 // §5.3, §6.4), on a simulated transport: delivery per conversation (a
 // facilitated channel hands over every message and starts no turn of its
 // own, elsewhere the mention rules stay), presence, and edits, deletions,
@@ -11,7 +11,7 @@ import {
   type ConversationMembershipEvent,
   type ConversationMessageEvent,
   type IncomingTurn,
-} from '@omadia/channel-sdk';
+} from '@idaria/channel-sdk';
 import type { Message, MessageReaction, PartialMessage, User } from 'discord.js';
 
 import { buildCreatedEvent, discordBotChannelKey } from '../src/conversationEvents.js';

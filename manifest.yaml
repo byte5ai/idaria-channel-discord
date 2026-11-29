@@ -1,7 +1,7 @@
 schema_version: "1"
 
 # ===========================================================================
-# @omadia/channel-discord — Discord channel (Gateway bot via discord.js)
+# @idaria/channel-discord — Discord channel (Gateway bot via discord.js)
 # ---------------------------------------------------------------------------
 # Schema of truth: docs/harness-platform/manifest-schema.v1.yaml (section 14).
 # A channel ROUTES turns — it has NO capabilities / playbook of its own. It
@@ -13,18 +13,18 @@ schema_version: "1"
 # ===========================================================================
 
 identity:
-  id: "@omadia/channel-discord"           # === package.json "name"
+  id: "@idaria/channel-discord"           # === package.json "name"
   kind: "channel"
   domain: "discord"
   name: "Discord"
-  version: "0.5.4"                         # === package.json "version"
-  description: "Discord-Channel via discord.js Gateway-Bot. Routet Discord-DMs, @Erwähnungen und die Slash-Commands /ask, /agent und /agents zu den Omadia-Agenten."
+  version: "0.6.0"                         # === package.json "version"
+  description: "Discord-Channel via discord.js Gateway-Bot. Routet Discord-DMs, @Erwähnungen und die Slash-Commands /ask, /agent und /agents zu den idaria-Agenten."
   authors:
     - name: "byte5 GmbH"
-      email: "info@omadia.ai"
-      url: "https://omadia.ai"
+      email: "info@idaria.ai"
+      url: "https://idaria.ai"
   license: "MIT"
-  homepage: "https://github.com/byte5ai/omadia-channel-discord"
+  homepage: "https://github.com/byte5ai/idaria-channel-discord"
   icon: "./assets/icon.svg"
   categories:
     - "communication"
@@ -34,7 +34,7 @@ compat:
   # registerAgentIdentityProvider, asChannelKey per bot, agent_own_bot, the
   # proactive send's speaker and disposer, RoutineTurnInput.conductorBinding.
   # 0.4.0 raises it to 1.82.0: the conversation provider implements `react`
-  # (plugin-api 1.82.0, channel-sdk 0.3.9; byte5ai/omadia#2151).
+  # (plugin-api 1.82.0, channel-sdk 0.3.9; byte5ai/idaria#2151).
   core: ">=1.82.0 <2.0"
   node: ">=20"
 
@@ -63,7 +63,7 @@ setup:
 
       ### 1. Create an application + bot
       1. Open the [Discord Developer Portal](https://discord.com/developers/applications) and sign in.
-      2. Top right **New Application** → give it a name (e.g. "Omadia") → **Create**.
+      2. Top right **New Application** → give it a name (e.g. "idaria") → **Create**.
       3. Left sidebar → **Bot** → confirm **Add Bot**.
 
       ### 2. Copy the token
@@ -78,7 +78,7 @@ setup:
       not mention it):
       - Bot tab → **Privileged Gateway Intents** → enable **Message Content Intent** → **Save**.
 
-      **Server channels (groups):** omadia answers in a group only when it knows
+      **Server channels (groups):** idaria answers in a group only when it knows
       who is in the channel. Discord sends the member list only to bots with the
       privileged **Server Members Intent**: enable it in the same place and tick
       *Request server-members intent* below. Without it the bot answers in DMs only.
@@ -89,7 +89,7 @@ setup:
       type `/agent <name>` (or use the slash command) once; `/agents` lists the
       agents you can choose; `/agent` alone clears your choice. An agent can
       also have a bot of its own: create one in the Developer Portal and paste
-      its token on the agent's page in omadia (Channels → Own bots, see the README).
+      its token on the agent's page in idaria (Channels → Own bots, see the README).
 
       ### 4. Invite the bot to your server
       1. Left sidebar → **OAuth2** → **URL Generator**.
@@ -111,7 +111,7 @@ setup:
 
       ### 1. Application + Bot erstellen
       1. Öffne das [Discord Developer Portal](https://discord.com/developers/applications) und melde dich an.
-      2. Oben rechts **New Application** → Namen vergeben (z.B. „Omadia") → **Create**.
+      2. Oben rechts **New Application** → Namen vergeben (z.B. „idaria") → **Create**.
       3. Linke Leiste → **Bot** → **Add Bot** bestätigen.
 
       ### 2. Token kopieren
@@ -127,7 +127,7 @@ setup:
       ohne Erwähnung lesen):
       - Bot-Tab → **Privileged Gateway Intents** → **Message Content Intent** aktivieren → **Save**.
 
-      **Server-Kanäle (Gruppen):** omadia antwortet in einer Gruppe nur, wenn es
+      **Server-Kanäle (Gruppen):** idaria antwortet in einer Gruppe nur, wenn es
       weiß, wer im Kanal ist. Discord liefert die Mitgliederliste nur an Bots mit
       dem privilegierten **Server Members Intent**: am selben Ort aktivieren und
       unten *Server-Mitglieder-Intent anfordern* anhaken. Ohne ihn antwortet der
@@ -138,7 +138,7 @@ setup:
       Agenten zu sprechen, tippe einmal `/agent <Name>` (oder nutze den
       Slash-Command); `/agents` listet die wählbaren Agenten; `/agent` allein hebt
       die Wahl auf. Ein Agent kann auch einen eigenen Bot haben: lege ihn im
-      Developer Portal an und trage seinen Token auf der Agent-Seite in omadia ein
+      Developer Portal an und trage seinen Token auf der Agent-Seite in idaria ein
       (Kanäle → Eigene Bots, siehe README).
 
       ### 4. Bot auf deinen Server einladen
@@ -190,7 +190,7 @@ setup:
     - key: "guild_members_intent"
       type: "boolean"
       label: "Server-Mitglieder-Intent anfordern"
-      help: "Nötig, damit omadia in Server-Kanälen weiß, wer anwesend ist, und dort antwortet (Gruppen werden sonst nicht beantwortet). Fordert das privilegierte Server-Members-Intent an — das musst du im Developer Portal → Bot → 'Privileged Gateway Intents' separat aktivieren, sonst schlägt der Login fehl. Für DMs NICHT nötig."
+      help: "Nötig, damit idaria in Server-Kanälen weiß, wer anwesend ist, und dort antwortet (Gruppen werden sonst nicht beantwortet). Fordert das privilegierte Server-Members-Intent an — das musst du im Developer Portal → Bot → 'Privileged Gateway Intents' separat aktivieren, sonst schlägt der Login fehl. Für DMs NICHT nötig."
       required: false
       default: false
 
@@ -252,13 +252,13 @@ permissions:
   filesystem:
     scratch: false
 
-# omadia#838 — declare every capability this channel resolves through
-# `ctx.services.get`, retiring the `@omadia/channel-discord` row in
+# idaria#838 — declare every capability this channel resolves through
+# `ctx.services.get`, retiring the `@idaria/channel-discord` row in
 # `STANDALONE_LEGACY_SERVICE_GRANTS_2026_08_20`.
 #
 # `requires:` — `chatAgent@^1` is the orchestrator-published ChatAgentBundle
 # (`resolveChatAgent` throws "orchestrator unavailable" when absent), and
-# `@omadia/orchestrator` declares `provides: chatAgent@1`, so the capability
+# `@idaria/orchestrator` declares `provides: chatAgent@1`, so the capability
 # resolver resolves the edge and orders the orchestrator first.
 #
 # `optional_requires:` — `channelResolver@1` is the multi-orchestrator

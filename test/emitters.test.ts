@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { InMemorySpeakerHistoryStore, type LogLevel } from '@omadia/channel-sdk';
+import { InMemorySpeakerHistoryStore, type LogLevel } from '@idaria/channel-sdk';
 
 import {
   deliverEphemeral,

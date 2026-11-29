@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { InMemorySpeakerHistoryStore, type ChatAgent, type IncomingTurn } from '@omadia/channel-sdk';
+import { InMemorySpeakerHistoryStore, type ChatAgent, type IncomingTurn } from '@idaria/channel-sdk';
 
 import { PendingChoices } from '../src/choices.js';
 import { createDiscordProactiveSend, createDiscordRoutineTurn, parseDeliveryRef } from '../src/routines.js';
@@ -12,7 +12,7 @@ import type { ProactiveChannel, SendProviderDeps } from '../src/sendProviders.js
 import { planTurn } from '../src/turn.js';
 import { MIRA, PAUL } from './helpers.js';
 
-const CHANNEL_ID = '@omadia/channel-discord';
+const CHANNEL_ID = '@idaria/channel-discord';
 const MIRA_KEY = 'discord-app:323456789012345678';
 const CHAN = '223456789012345678';
 const USER = '123456789012345678';

@@ -1,6 +1,6 @@
 import type { BaseMessageOptions } from 'discord.js';
 
-import type { ConversationReaction } from '@omadia/plugin-api';
+import type { ConversationReaction } from '@idaria/plugin-api';
 import type {
   ConversationReactionOutcome,
   ConversationSendProvider,
@@ -10,7 +10,7 @@ import type {
   TargetedDeliveryOutcome,
   TargetedMessage,
   TargetedSendProvider,
-} from '@omadia/channel-sdk';
+} from '@idaria/channel-sdk';
 
 import { deliverProactive, type DeliveryContext } from './delivery.js';
 import { DISCORD_CHANNEL_TYPE } from './renderer.js';

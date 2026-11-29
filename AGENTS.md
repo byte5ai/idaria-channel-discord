@@ -1,4 +1,4 @@
-# AGENTS.md — omadia-channel-discord
+# AGENTS.md — idaria-channel-discord
 
 Notes for coding agents working in this repository.
 
@@ -12,12 +12,12 @@ Notes for coding agents working in this repository.
   Outcomes are returned, never thrown.
 - Only `src/delivery.ts` emits messages (spec 2042 criterion 5, guarded by
   `test/emitters.test.ts`).
-- Tests resolve `@omadia/channel-sdk` / `@omadia/plugin-api` from a built
-  omadia checkout (`OMADIA_REPO`, see `test/sdk-resolve-hooks.mjs`).
+- Tests resolve `@idaria/channel-sdk` / `@idaria/plugin-api` from a built
+  idaria checkout (`IDARIA_REPO`, see `test/sdk-resolve-hooks.mjs`).
 
 ## Decisions
 
-### Bot reactions (spec 2043 §5.14, ADR 0027, byte5ai/omadia#2151)
+### Bot reactions (spec 2043 §5.14, ADR 0027, byte5ai/idaria#2151)
 
 The conversation provider declares `supports.reactions: true` and implements
 `react()`: the kernel's `acknowledge` is a 👍 set with Discord's
@@ -67,7 +67,7 @@ restart reach only channels seen again since.
 
 Context: `supports.poll` makes the kernel hand over `message.poll` and expect
 `card_answer` events with `{ optionId }`. A Discord poll answer carries only
-its position and label; mapping a vote to omadia's option id needs a record
+its position and label; mapping a vote to idaria's option id needs a record
 that survives a restart, and this plugin has no durable store (only the
 vault). Spec 2043 §9 criterion 1 requires a restart between votes to change
 nothing, and a Discord poll cannot express a ranked vote.

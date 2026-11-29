@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import type { ChatAgent, ChatTurnInput, ConversationRoster, IncomingTurn } from '@omadia/channel-sdk';
+import type { ChatAgent, ChatTurnInput, ConversationRoster, IncomingTurn } from '@idaria/channel-sdk';
 
 import { chatParticipantsOf, type ChatParticipantsProvider } from '../src/audience.js';
 import { PendingChoices } from '../src/choices.js';

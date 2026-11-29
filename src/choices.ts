@@ -1,4 +1,4 @@
-import type { SemanticAnswer } from '@omadia/channel-sdk';
+import type { SemanticAnswer } from '@idaria/channel-sdk';
 
 /**
  * A card the agent asked as a numbered text question ("1) …", "2) …") is

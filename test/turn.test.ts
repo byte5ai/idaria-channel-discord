@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { channelUserPrincipal, NO_REPLY_SENTINEL, type ChatAgent, type ChatTurnInput, type IncomingTurn, type SemanticAnswer, type SystemNotice } from '@omadia/channel-sdk';
+import { channelUserPrincipal, NO_REPLY_SENTINEL, type ChatAgent, type ChatTurnInput, type IncomingTurn, type SemanticAnswer, type SystemNotice } from '@idaria/channel-sdk';
 
 import { PendingChoices } from '../src/choices.js';
 import { planTurn, type TurnDeps } from '../src/turn.js';

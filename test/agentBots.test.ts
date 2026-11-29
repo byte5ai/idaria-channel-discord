@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { InMemorySpeakerHistoryStore, type ChatAgent, type ChatTurnInput, type IncomingTurn } from '@omadia/channel-sdk';
+import { InMemorySpeakerHistoryStore, type ChatAgent, type ChatTurnInput, type IncomingTurn } from '@idaria/channel-sdk';
 
 import {
   AGENT_BOT_TOKEN_PREFIX,

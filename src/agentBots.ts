@@ -3,7 +3,7 @@
  *
  * An operator gives an agent a bot of its own: an application created in the
  * Discord Developer Portal (named like the agent), whose bot token is entered
- * on the agent's page in omadia. The kernel hands the token to
+ * on the agent's page in idaria. The kernel hands the token to
  * {@link createDiscordAgentIdentityProvider} once; this plugin checks it with
  * Discord (`GET /oauth2/applications/@me`), keeps it in its own vault
  * (`agent_bot_token_<appId>`), connects the bot to the Gateway and returns its
@@ -24,7 +24,7 @@ import type {
   ConversationRoster,
   ConversationRosterProvider,
   ConversationRosterRequest,
-} from '@omadia/channel-sdk';
+} from '@idaria/channel-sdk';
 
 import { discordBotChannelKey } from './conversationEvents.js';
 import type { ReadinessSource } from './readiness.js';

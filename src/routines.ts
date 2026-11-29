@@ -14,8 +14,8 @@
  *    delivers a ref that names a bot only while that bot is the agent's.
  */
 
-import { isNoReply, type SemanticAnswer } from '@omadia/channel-sdk';
-import type { RoutinesIntegration, RoutineTurnRunner } from '@omadia/plugin-api';
+import { isNoReply, type SemanticAnswer } from '@idaria/channel-sdk';
+import type { RoutinesIntegration, RoutineTurnRunner } from '@idaria/plugin-api';
 
 import { deliverToChannel, systemAnswer } from './delivery.js';
 import { DISCORD_CHANNEL_TYPE } from './renderer.js';

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { InMemorySpeakerHistoryStore, type ConversationMessageEvent } from '@omadia/channel-sdk';
+import { InMemorySpeakerHistoryStore, type ConversationMessageEvent } from '@idaria/channel-sdk';
 import type { Message } from 'discord.js';
 
 import { buildCreatedEvent, discordBotChannelKey, isAddressedToBot } from '../src/conversationEvents.js';

@@ -1,15 +1,15 @@
 {
-  "name": "@omadia/channel-discord",
-  "version": "0.5.4",
+  "name": "@idaria/channel-discord",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "main": "dist/plugin.js",
-  "description": "Discord channel for the Omadia harness — discord.js Gateway bot with bot-token auth. Routes Discord DMs, @mentions and the /ask slash command to your agents.",
+  "description": "Discord channel for the idaria harness — discord.js Gateway bot with bot-token auth. Routes Discord DMs, @mentions and the /ask slash command to your agents.",
   "license": "MIT",
-  "homepage": "https://github.com/byte5ai/omadia-channel-discord",
+  "homepage": "https://github.com/byte5ai/idaria-channel-discord",
   "repository": {
     "type": "git",
-    "url": "https://github.com/byte5ai/omadia-channel-discord.git"
+    "url": "https://github.com/byte5ai/idaria-channel-discord.git"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -21,8 +21,8 @@
     "discord.js": "^14.16.0"
   },
   "peerDependencies": {
-    "@omadia/channel-sdk": "*",
-    "@omadia/plugin-api": "*",
+    "@idaria/channel-sdk": "*",
+    "@idaria/plugin-api": "*",
     "express": "^5.0.0"
   },
   "devDependencies": {

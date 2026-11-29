@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { InMemorySpeakerHistoryStore, paceAckText, type SemanticAnswer } from '@omadia/channel-sdk';
+import { InMemorySpeakerHistoryStore, paceAckText, type SemanticAnswer } from '@idaria/channel-sdk';
 
 import { deliverToMessage } from '../src/delivery.js';
 import { acknowledgeAs, acknowledgeUnlessPosted, MESSAGE_PACE, OwnPosts, runPaced, SLASH_PACE } from '../src/pace.js';

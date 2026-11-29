@@ -1,11 +1,11 @@
-import type { ConversationRoster } from '@omadia/channel-sdk';
+import type { ConversationRoster } from '@idaria/channel-sdk';
 
 /**
  * The audience of a server-channel turn, for the kernel's audience floor
  * (spec 2043, discord#6). The floor bounds a turn's tools to what everyone in
  * the room may do and reads the room from the turn context's
  * `chatParticipants`; without it every tool of a group turn is refused
- * ("this channel does not tell omadia who is in the conversation"). The
+ * ("this channel does not tell idaria who is in the conversation"). The
  * roster registry the plugin also feeds is read by the kernel for the
  * facilitation engine's own turns only, not for a person's turn.
  *
@@ -35,7 +35,7 @@ export interface TurnContextModule {
  * The people of one channel as this bot sees it. Only a `complete` roster is
  * an answer; a partial or unknown one, a channel the bot cannot see and a
  * failed read are an empty list, which the kernel reads as an unknown room.
- * Bots are not readers whose rights bound the room (another omadia agent's
+ * Bots are not readers whose rights bound the room (another idaria agent's
  * bot included): they are left out, as the Teams roster lists people only.
  */
 export function chatParticipantsOf(

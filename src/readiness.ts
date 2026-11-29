@@ -1,5 +1,5 @@
-import type { ChannelReadinessIssue, ChannelReadinessReport } from '@omadia/plugin-api';
-import type { ChannelReadinessProvider } from '@omadia/channel-sdk';
+import type { ChannelReadinessIssue, ChannelReadinessReport } from '@idaria/plugin-api';
+import type { ChannelReadinessProvider } from '@idaria/channel-sdk';
 
 import { DISCORD_CHANNEL_TYPE } from './renderer.js';
 
