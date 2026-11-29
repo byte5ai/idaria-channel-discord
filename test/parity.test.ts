@@ -11,7 +11,7 @@ import {
   type ChatTurnInput,
   type IncomingTurn,
   type SemanticAnswer,
-} from '@omadia/channel-sdk';
+} from '@idaria/channel-sdk';
 
 import { PendingChoices } from '../src/choices.js';
 import { renderAnswer } from '../src/renderer.js';

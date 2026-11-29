@@ -5,7 +5,7 @@ import {
   type DecorationId,
   type SemanticAnswer,
   type SpeakerHistoryStore,
-} from '@omadia/channel-sdk';
+} from '@idaria/channel-sdk';
 
 /** Discord hard limit for a single message `content` field. */
 export const DISCORD_MAX_CONTENT = 2000;
@@ -23,7 +23,7 @@ export const DISCORD_CHANNEL_TYPE = 'discord';
 
 /**
  * A Discord message ready to send. Deliberately has no components (buttons)
- * and no reaction: Discord is a plain-text channel for omadia (spec 2042
+ * and no reaction: Discord is a plain-text channel for idaria (spec 2042
  * §5.14), the only embeds are image attachments the agent produced.
  */
 export interface DiscordRenderResult {

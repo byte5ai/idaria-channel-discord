@@ -1,6 +1,6 @@
 import { MessageReferenceType, type Message } from 'discord.js';
 
-import type { ChannelUserRef, ConversationMessageEvent } from '@omadia/channel-sdk';
+import type { ChannelUserRef, ConversationMessageEvent } from '@idaria/channel-sdk';
 
 import { isDirectMessage, isHumanAuthored, mentionsBot, replyTargetOf } from './inbound.js';
 import { DISCORD_CHANNEL_TYPE } from './renderer.js';

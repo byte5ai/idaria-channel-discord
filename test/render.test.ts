@@ -8,7 +8,7 @@ import {
   decorationsFor,
   InMemorySpeakerHistoryStore,
   type SemanticAnswer,
-} from '@omadia/channel-sdk';
+} from '@idaria/channel-sdk';
 
 import { buildPayloads } from '../src/delivery.js';
 import { DISCORD_CHANNEL_TYPE, renderAnswer } from '../src/renderer.js';

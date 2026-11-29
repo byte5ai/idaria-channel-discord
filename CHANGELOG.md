@@ -1,16 +1,27 @@
 # Changelog
 
+## 0.6.0
+
+<!-- rebrand-keep:start -->
+### Product rename omadia -> idaria
+
+- The plugin id is now `@idaria/channel-discord` (was `@omadia/channel-discord`). Hard cut, no alias for the old id.
+- Peer/dev dependencies moved from `@omadia/{plugin-api,channel-sdk}` to `@idaria/*`; `tsconfig` paths, test bundle externals and the hub URL (`https://hub.idaria.ai`) follow.
+- The slash command `/ask` is described as "Stelle dem idaria-Assistenten eine Frage." (re-registered on every start). Setup text suggests the application name "idaria".
+<!-- rebrand-keep:end -->
+- Unchanged: behaviour, setup fields, routes and webhook paths.
+
 ## 0.5.4
 
-No "On it. This will take a moment." below a result (byte5ai/omadia-channel-discord#6, live run). A facilitator's turn posts its handshake and the vote through the bot itself; the acknowledgement, due after 8 seconds of work, then came after them. The bot now notes when it last posted into a channel (from Discord's echo of its own messages) and leaves the acknowledgement out once it has posted there since the turn began.
+No "On it. This will take a moment." below a result (byte5ai/idaria-channel-discord#6, live run). A facilitator's turn posts its handshake and the vote through the bot itself; the acknowledgement, due after 8 seconds of work, then came after them. The bot now notes when it last posted into a channel (from Discord's echo of its own messages) and leaves the acknowledgement out once it has posted there since the turn began.
 
 ## 0.5.3
 
-A server's member list survives Discord's rate limit (byte5ai/omadia-channel-discord#6, live run). Discord allows the gateway request for a server's whole member list (opcode 8) only now and then per server. The turn's audience and a facilitation's fresh read came seconds apart, the second request was refused, the roster came back `unknown` and the facilitation ran on an open list ("die Mitgliederliste konnte ich nicht vollständig abrufen"). Now the bot's member cache is the list once it holds as many members as the server has: the Server Members intent keeps it current on every join and leave. Discord is asked only when the cache is short, and a refused request is waited out once (up to 35 s) before the roster is reported `unknown`.
+A server's member list survives Discord's rate limit (byte5ai/idaria-channel-discord#6, live run). Discord allows the gateway request for a server's whole member list (opcode 8) only now and then per server. The turn's audience and a facilitation's fresh read came seconds apart, the second request was refused, the roster came back `unknown` and the facilitation ran on an open list ("die Mitgliederliste konnte ich nicht vollständig abrufen"). Now the bot's member cache is the list once it holds as many members as the server has: the Server Members intent keeps it current on every join and leave. Discord is asked only when the cache is short, and a refused request is waited out once (up to 35 s) before the roster is reported `unknown`.
 
 ## 0.5.2
 
-A turn in a server channel now tells omadia who is in the channel (byte5ai/omadia-channel-discord#6, spec 2043). omadia's audience floor allows a tool only when everyone present may use it and reads the room from the turn; Discord did not hand it over, so every tool of a group turn was refused, among them the start of a facilitation ("this channel does not tell omadia who is in the conversation"). The bot now runs each server-channel turn with the people of its roster (complete rosters only, bots left out); a partial or unknown roster stays an unknown room. Needs the kernel's `turnContext@1`, declared as an optional requirement.
+A turn in a server channel now tells idaria who is in the channel (byte5ai/idaria-channel-discord#6, spec 2043). idaria's audience floor allows a tool only when everyone present may use it and reads the room from the turn; Discord did not hand it over, so every tool of a group turn was refused, among them the start of a facilitation ("this channel does not tell idaria who is in the conversation"). The bot now runs each server-channel turn with the people of its roster (complete rosters only, bots left out); a partial or unknown roster stays an unknown room. Needs the kernel's `turnContext@1`, declared as an optional requirement.
 
 ## 0.5.1
 
@@ -20,7 +31,7 @@ User-visible texts no longer say "Orchestrator" (spec 2042 §6 criterion 12, `do
 
 ## 0.5.0
 
-Native facilitators in Discord (byte5ai/omadia-channel-discord#6, spec 2043
+Native facilitators in Discord (byte5ai/idaria-channel-discord#6, spec 2043
 §5.3, §5.5, §6.4). All kernel calls are feature-detected; `compat.core` is
 unchanged.
 
@@ -52,7 +63,7 @@ unchanged.
   addresses the bot still starts its turn as before. A webhook is not named
   as `addedBy` of `bot_present`.
 - **Replies to a DM**: a DM turn's origin carries `replyToMessageId` (since
-  channel-sdk 0.3.11, omadia#2157; an older kernel ignores it), the snowflake
+  channel-sdk 0.3.11, idaria#2157; an older kernel ignores it), the snowflake
   of the message it replies to, the same id the bot reports as `messageId`
   for its own sends, so a reply to a reminder DM matches the reminder.
 - **No native polls** (decision in AGENTS.md): polls keep going out as
@@ -60,8 +71,8 @@ unchanged.
 
 ## 0.4.0
 
-Bot reactions (spec 2043 §5.14, byte5ai/omadia#2061, ADR 0027). Needs the
-kernel of byte5ai/omadia#2151 (channel-sdk 0.3.9, plugin-api 1.82.0);
+Bot reactions (spec 2043 §5.14, byte5ai/idaria#2061, ADR 0027). Needs the
+kernel of byte5ai/idaria#2151 (channel-sdk 0.3.9, plugin-api 1.82.0);
 `compat.core` is now `>=1.82.0 <2.0`.
 
 - **A thumbs-up instead of an echo**: the conversation send provider declares
@@ -83,7 +94,7 @@ kernel of byte5ai/omadia#2151 (channel-sdk 0.3.9, plugin-api 1.82.0);
 
 ## 0.3.0
 
-An agent's own Discord bot (byte5ai/omadia#2042, spec §5.3, §8 item 20).
+An agent's own Discord bot (byte5ai/idaria#2042, spec §5.3, §8 item 20).
 Needs a kernel with `registerAgentIdentityProvider` (S7); on an older kernel
 the plugin runs its own bot only, as before.
 
@@ -113,7 +124,7 @@ the plugin runs its own bot only, as before.
 
 ## 0.2.0
 
-Agents as virtual employees (omadia epic #2042, issue #5). Needs the omadia
+Agents as virtual employees (idaria epic #2042, issue #5). Needs the idaria
 kernel of #2045 / #2086 / #2087 (speaker, decoration registry, AI disclosure
 setting); do not publish before that kernel runs.
 
@@ -201,7 +212,7 @@ setting); do not publish before that kernel runs.
 ## 0.1.5
 
 - Declare the capabilities this channel resolves through `ctx.services.get`
-  (omadia#838), retiring the `@omadia/channel-discord` row in
+  (idaria#838), retiring the `@idaria/channel-discord` row in
   `STANDALONE_LEGACY_SERVICE_GRANTS_2026_08_20`. `chatAgent@^1` under
-  `requires:` (provided by `@omadia/orchestrator`); `channelResolver@1`
+  `requires:` (provided by `@idaria/orchestrator`); `channelResolver@1`
   under `optional_requires:` (kernel-published, absence survivable).

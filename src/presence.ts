@@ -1,4 +1,4 @@
-import type { ChannelUserRef, ConversationMembershipEvent } from '@omadia/channel-sdk';
+import type { ChannelUserRef, ConversationMembershipEvent } from '@idaria/channel-sdk';
 
 import { DISCORD_CHANNEL_TYPE } from './renderer.js';
 

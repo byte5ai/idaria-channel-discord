@@ -4,7 +4,7 @@ import type {
   ConversationRoster,
   ConversationRosterProvider,
   ConversationRosterRequest,
-} from '@omadia/channel-sdk';
+} from '@idaria/channel-sdk';
 
 import { DISCORD_CHANNEL_TYPE } from './renderer.js';
 

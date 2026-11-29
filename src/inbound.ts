@@ -1,6 +1,6 @@
 import { ChannelType, MessageReferenceType, type Message } from 'discord.js';
 
-import type { IncomingTurn } from '@omadia/channel-sdk';
+import type { IncomingTurn } from '@idaria/channel-sdk';
 
 import { DISCORD_CHANNEL_TYPE } from './renderer.js';
 
@@ -12,7 +12,7 @@ export function isDirectMessage(msg: Message): boolean {
 /**
  * Pull the routable plain text out of a Discord message. The leading bot
  * mention (`<@id>` / `<@!id>`) is stripped so the orchestrator sees the bare
- * prompt ("@Omadia what's the weather" → "what's the weather"). Returns
+ * prompt ("@idaria what's the weather" → "what's the weather"). Returns
  * `undefined` for empty/whitespace-only content (e.g. an attachment-only post,
  * or a guild message whose content was redacted because the privileged
  * Message-Content intent is off and the bot wasn't addressed).

@@ -1,6 +1,6 @@
 import type { Message, MessageReaction, PartialMessage, PartialMessageReaction, PartialUser, User } from 'discord.js';
 
-import type { ConversationMessageEvent } from '@omadia/channel-sdk';
+import type { ConversationMessageEvent } from '@idaria/channel-sdk';
 
 import { buildDeletedEvent, buildEditedEvent, buildReactionEvent } from './conversationEvents.js';
 import { extractText } from './inbound.js';

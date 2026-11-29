@@ -9,8 +9,8 @@ import {
   type ChannelHandle,
   type CoreApi,
   type LogLevel,
-} from '@omadia/channel-sdk';
-import type { PluginContext, RoutinesIntegration } from '@omadia/plugin-api';
+} from '@idaria/channel-sdk';
+import type { PluginContext, RoutinesIntegration } from '@idaria/plugin-api';
 
 import { createAdminRouter } from './adminRouter.js';
 import { PendingChoices } from './choices.js';
@@ -62,7 +62,7 @@ export async function activate(ctx: PluginContext, core: CoreApi): Promise<Chann
   // and the shared chatAgent@1 is never used: it refuses non-canvas turns.
   if (!ctx.services.get(CHANNEL_RESOLVER_SERVICE) && !getChatAgent(ctx)) {
     throw new Error(
-      '@omadia/channel-discord: agent runtime unavailable (no channelResolver, no getChatAgent) — the agent runtime must be installed and active',
+      '@idaria/channel-discord: agent runtime unavailable (no channelResolver, no getChatAgent) — the agent runtime must be installed and active',
     );
   }
 

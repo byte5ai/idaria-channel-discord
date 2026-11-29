@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { InMemorySpeakerHistoryStore, type TargetedMessage } from '@omadia/channel-sdk';
+import { InMemorySpeakerHistoryStore, type TargetedMessage } from '@idaria/channel-sdk';
 
 import {
   createDiscordConversationSendProvider,

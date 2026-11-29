@@ -23,7 +23,7 @@ export interface BotIdentity {
   id: string;
   /** The bot's username (without discriminator). */
   username: string;
-  /** Full tag, e.g. "Omadia#1234" (legacy) or the username for the new system. */
+  /** Full tag, e.g. "idaria#1234" (legacy) or the username for the new system. */
   tag: string;
   /** Count of guilds (servers) the bot is currently a member of. */
   guildCount: number;

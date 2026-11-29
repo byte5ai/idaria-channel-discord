@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import type { ConversationMembershipEvent } from '@omadia/channel-sdk';
+import type { ConversationMembershipEvent } from '@idaria/channel-sdk';
 
 import { BOT_PRESENT_REEMIT_MS, BotPresence } from '../src/presence.js';
 

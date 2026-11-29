@@ -4,7 +4,7 @@ import {
   type ChannelPaceProfile,
   type PaceClock,
   type SemanticAnswer,
-} from '@omadia/channel-sdk';
+} from '@idaria/channel-sdk';
 
 import { agentAcknowledgement } from './delivery.js';
 

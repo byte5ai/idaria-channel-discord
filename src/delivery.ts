@@ -6,7 +6,7 @@ import {
   type LogLevel,
   type SemanticAnswer,
   type SystemNotice,
-} from '@omadia/channel-sdk';
+} from '@idaria/channel-sdk';
 
 import {
   chunkContent,

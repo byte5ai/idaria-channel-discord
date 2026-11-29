@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { InMemorySpeakerHistoryStore } from '@omadia/channel-sdk';
+import { InMemorySpeakerHistoryStore } from '@idaria/channel-sdk';
 
 import { DiscordBotFleet } from '../src/agentBots.js';
 import {

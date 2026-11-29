@@ -1,4 +1,4 @@
-import type { PaceClock, SemanticAnswer } from '@omadia/channel-sdk';
+import type { PaceClock, SemanticAnswer } from '@idaria/channel-sdk';
 
 export const MIRA = { kind: 'agent', agentId: 'a-mira', slug: 'mira', displayName: 'Mira' } as const;
 export const PAUL = { kind: 'agent', agentId: 'a-paul', slug: 'paul', displayName: 'Paul' } as const;

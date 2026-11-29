@@ -19,7 +19,7 @@ import type {
   LogLevel,
   PaceClock,
   SpeakerHistoryStore,
-} from '@omadia/channel-sdk';
+} from '@idaria/channel-sdk';
 
 import {
   deliverEphemeral,

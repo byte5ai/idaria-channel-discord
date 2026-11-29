@@ -13,7 +13,7 @@ export const AGENTS_COMMAND_NAME = 'agents';
 export function buildAskCommand(): SlashCommandBuilder {
   const cmd = new SlashCommandBuilder()
     .setName(ASK_COMMAND_NAME)
-    .setDescription('Stelle dem Omadia-Assistenten eine Frage.')
+    .setDescription('Stelle dem idaria-Assistenten eine Frage.')
     .setDMPermission(true);
   cmd.addStringOption((opt) =>
     opt.setName(ASK_OPTION_NAME).setDescription('Deine Frage an den Assistenten.').setRequired(true),
