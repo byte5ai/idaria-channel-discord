@@ -12,8 +12,9 @@ Notes for coding agents working in this repository.
   Outcomes are returned, never thrown.
 - Only `src/delivery.ts` emits messages (spec 2042 criterion 5, guarded by
   `test/emitters.test.ts`).
-- Tests resolve `@idaria/channel-sdk` / `@idaria/plugin-api` from a built
-  idaria checkout (`IDARIA_REPO`, see `test/sdk-resolve-hooks.mjs`).
+- `@idaria/channel-sdk` / `@idaria/plugin-api` come from npm, exact versions
+  in `devDependencies` (ADR 0405); the plugin-api version equals the
+  `compat.core` lower bound.
 
 ## Decisions
 

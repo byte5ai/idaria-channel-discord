@@ -31,12 +31,16 @@ describe('plain-text rendering (criteria 29/30)', () => {
     assert.equal(renderAnswer(agentAnswer(PAUL, 'Hi.'), c).content, 'Paul: Hi.');
   });
 
-  it('a consultation shows the colleague as plain attribution', () => {
+  it('a consultation repeats no delivered contribution, only a failure line (ADR 0379)', () => {
     const answer = agentAnswer(MIRA, 'Das sagt Paul dazu.', {
       contributions: [{ id: 'c1', speaker: PAUL, text: 'Frist ist Freitag.', status: 'delivered' }],
     });
     const { content } = renderAnswer(answer, ctx());
-    assert.match(content, /Das sagt Paul dazu\.\n\nPaul: Frist ist Freitag\./);
+    assert.equal(content, 'Das sagt Paul dazu.');
+    const failed = agentAnswer(MIRA, 'Das sagt Paul dazu.', {
+      contributions: [{ id: 'c2', speaker: PAUL, text: 'Paul ist nicht erreichbar.', status: 'failed' }],
+    });
+    assert.equal(renderAnswer(failed, ctx()).content, 'Das sagt Paul dazu.\n\nPaul ist nicht erreichbar.');
   });
 
   it('a system notice is its own text, never under an agent name', () => {

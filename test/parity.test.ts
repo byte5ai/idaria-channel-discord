@@ -71,7 +71,7 @@ describe('criterion 30: plain-text parity in Discord', () => {
     assert.deepEqual(seen, ['/agent Mira', '/agents']);
   });
 
-  it('a contribution in a facilitation: the colleague\'s words are attributed in the text', async () => {
+  it('a contribution in a facilitation: a delivered one is not repeated under the answer (ADR 0379)', async () => {
     const { deps } = kernel(() => ({
       text: 'Ich fasse zusammen.',
       speaker: MIRA,
@@ -79,7 +79,7 @@ describe('criterion 30: plain-text parity in Discord', () => {
     }) as SemanticAnswer);
     const text = await say(deps, 'Was meint ihr?');
     assert.match(text, /Ich fasse zusammen\./);
-    assert.match(text, /^Paul: Ich schlage Dienstag vor\.$/m);
+    assert.doesNotMatch(text, /Ich schlage Dienstag vor/);
   });
 
   it('answering a poll: a numbered question is answered by typing the number', async () => {
