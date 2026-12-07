@@ -59,8 +59,8 @@ export interface RenderContext {
  * The SDK's reference renderer decides the text: a name line only where INV-4
  * asks for one (the shared bot carries several agents, so the SDK adds it
  * when several agents speak in the conversation; an agent's own bot never
- * needs one, `nativeIdentity`), colleagues' contributions as
- * "Mira: …", a `system` notice as its own text, cards as numbered text. No
+ * needs one, `nativeIdentity`), only the failure line of a
+ * colleague's contribution (ADR 0379), a `system` notice as its own text, cards as numbered text. No
  * verifier badge, consulted footer, follow-up list, disclaimer, privacy
  * receipt or buttons: their purpose lives in the structured answer.
  *

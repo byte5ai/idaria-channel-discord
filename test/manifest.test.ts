@@ -11,7 +11,7 @@ describe('package and manifest', () => {
     assert.equal(manifest, pkg.version);
   });
 
-  it('requires the kernel with the reaction contract (plugin-api 1.82.0, channel-sdk 0.3.9)', () => {
+  it('requires the kernel of the plugin-api version it is built against (ADR 0405)', () => {
     assert.match(read('manifest.yaml'), /^\s+core: ">=1\.120\.0 <2\.0"/m);
   });
 
