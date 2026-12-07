@@ -106,13 +106,13 @@ A channel plugin (`kind: channel`) for idaria core 1.79 or newer. The idaria ker
 ## Build from source
 
 ```bash
-npm install
+npm ci
 npm run build   # esbuild bundle into dist/ and the upload zip in out/
 npm run typecheck
-npm test        # node --test; needs a built idaria checkout, see below
+npm test        # node --test
 ```
 
-`@idaria/plugin-api` and `@idaria/channel-sdk` are provided by the idaria host at runtime (optional peer deps). To typecheck, point the `paths` of the tsconfig at a built idaria checkout. The tests resolve both packages from `IDARIA_REPO` (the checkout root, default `../`; build `middleware/packages/harness-channel-sdk` and `plugin-api` first). See [byte5ai/idaria](https://github.com/byte5ai/idaria) for the layout.
+`npm ci` is the whole setup: `@idaria/plugin-api` and `@idaria/channel-sdk` come from npm, pinned exactly in `devDependencies`; no idaria checkout is needed. The `@idaria/plugin-api` version is also the lower bound of `compat.core` in `manifest.yaml`; packaging fails if they differ, so raise both together. At runtime the idaria host provides these packages.
 
 ## License
 
