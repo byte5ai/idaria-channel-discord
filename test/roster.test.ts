@@ -105,7 +105,8 @@ describe('roster', () => {
       { type: 'guild', canListMembers: true, memberCount: 3, viewers: async () => { throw new Error('timeout'); } }, BOT);
     assert.equal(rosterStatusOf(roster), 'unknown');
     assert.deepEqual(roster.participants, []);
-    assert.match(roster.statusDetail ?? '', /timeout/);
+    assert.equal(roster.statusCode, 'member_list_failed');
+    assert.doesNotMatch(roster.statusDetail ?? '', /timeout/);
   });
 
   it('the provider caches a read, bypasses on fresh, and answers only for its own identity', async () => {

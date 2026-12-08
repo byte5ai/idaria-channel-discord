@@ -40,6 +40,7 @@ import {
 import { buildCreatedEvent, discordAuthor, discordBotChannelKey } from './conversationEvents.js';
 import { ConversationLifecycle } from './lifecycleEvents.js';
 import { BotPresence } from './presence.js';
+import { logPlatformError, platformErrorText, type PlatformErrorCode } from './platformErrorText.js';
 import type { ReadinessFacts } from './readiness.js';
 import { acknowledgeAs, acknowledgeUnlessPosted, MESSAGE_PACE, OwnPosts, runPaced, SLASH_PACE } from './pace.js';
 import { guildMembersOf, type RosterMember, type RosterSource } from './roster.js';
@@ -205,8 +206,8 @@ export class DiscordConnection {
     this.client.on(Events.GuildRoleUpdate, () => this.deps.onAudienceChanged?.());
     this.client.on(Events.InteractionCreate, (i) => void this.onInteractionCreate(i));
     this.client.on(Events.Error, (err) => {
-      this.deps.log('error', 'discord client error', { error: err.message });
-      patchState(this.deps.state, { status: 'error', lastError: err.message });
+      logPlatformError('connection_failed', 'client error', err, (line) => this.deps.log('error', line));
+      patchState(this.deps.state, { status: 'error', lastError: platformErrorText('connection_failed') });
     });
     this.client.on(Events.Warn, (msg) => this.deps.log('warn', `[discord] ${msg}`));
     this.client.on(Events.ShardDisconnect, (_e, id) => {
@@ -228,9 +229,9 @@ export class DiscordConnection {
   start(): void {
     patchState(this.deps.state, { status: 'connecting' });
     this.client.login(this.deps.token).catch((err: unknown) => {
-      const message = err instanceof Error ? err.message : String(err);
-      this.deps.log('error', 'discord login failed', { error: message });
-      patchState(this.deps.state, { status: 'error', lastError: describeLoginError(message) });
+      const code = loginErrorCode(err);
+      logPlatformError(code, 'login failed', err, (line) => this.deps.log('error', line));
+      patchState(this.deps.state, { status: 'error', lastError: platformErrorText(code) });
     });
   }
 
@@ -593,11 +594,11 @@ export class DiscordConnection {
       return { type: 'direct', ...(recipient ? { recipient } : {}) };
     }
     if (channel.isThread() && channel.type === ChannelType.PrivateThread) {
-      return { type: 'unreadable', detail: 'Members of a private thread are not listed.' };
+      return { type: 'unreadable', code: 'private_thread', detail: 'Members of a private thread are not listed.' };
     }
     const viewChannel = channel.isThread() ? channel.parent : channel;
     if (!viewChannel || viewChannel.isDMBased() || !('members' in viewChannel)) {
-      return { type: 'unreadable', detail: 'This kind of channel has no member list.' };
+      return { type: 'unreadable', code: 'unsupported_channel', detail: 'This kind of channel has no member list.' };
     }
     const guild = viewChannel.guild;
     return {
@@ -751,13 +752,10 @@ function toRosterMember(
   return { id: user.id, username: user.username, ...(name ? { displayName: name } : {}), isBot: user.bot };
 }
 
-/** Make discord.js login failures actionable in the admin UI. */
-function describeLoginError(message: string): string {
-  if (/disallowed intents/i.test(message)) {
-    return 'Login abgelehnt: privilegiertes Intent nicht aktiviert. Deaktiviere "Message-Content-Intent" bzw. "Server-Mitglieder-Intent" in den Plugin-Einstellungen ODER aktiviere sie im Developer Portal → Bot → Privileged Gateway Intents.';
-  }
-  if (/token/i.test(message)) {
-    return 'Login fehlgeschlagen: ungültiger Bot-Token. Prüfe den Token im Developer Portal (ggf. "Reset Token") und installiere das Plugin neu.';
-  }
-  return message;
+/** Which known login failure this is; the message is only matched, never passed on. */
+export function loginErrorCode(err: unknown): PlatformErrorCode {
+  const message = err instanceof Error ? err.message : String(err);
+  if (/disallowed intents/i.test(message)) return 'login_disallowed_intents';
+  if (/token/i.test(message)) return 'login_invalid_token';
+  return 'login_failed';
 }

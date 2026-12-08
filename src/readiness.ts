@@ -1,6 +1,7 @@
 import type { ChannelReadinessIssue, ChannelReadinessReport } from '@idaria/plugin-api';
 import type { ChannelReadinessProvider } from '@idaria/channel-sdk';
 
+import { logPlatformError, platformErrorStatus, platformErrorText } from './platformErrorText.js';
 import { DISCORD_CHANNEL_TYPE } from './renderer.js';
 
 /**
@@ -120,7 +121,11 @@ export interface ReadinessSource {
 export type ReadinessLookup = (asChannelKey: string) => ReadinessSource | undefined;
 
 /** The channel's readiness provider: answers for exactly the bot `asChannelKey` names. Never throws. */
-export function createDiscordReadinessProvider(lookup: ReadinessLookup, settings: ReadinessSettings): ChannelReadinessProvider {
+export function createDiscordReadinessProvider(
+  lookup: ReadinessLookup,
+  settings: ReadinessSettings,
+  log?: (line: string) => void,
+): ChannelReadinessProvider {
   return {
     channelType: DISCORD_CHANNEL_TYPE,
     async check(conversationId, opts) {
@@ -134,7 +139,10 @@ export function createDiscordReadinessProvider(lookup: ReadinessLookup, settings
       try {
         return readinessReport(await source.readinessFacts(conversationId), settings);
       } catch (err) {
-        return readinessReport({ kind: 'offline', detail: err instanceof Error ? err.message : String(err) }, settings);
+        logPlatformError('readiness_check_failed', 'readiness check failed', err, log);
+        return report({ installed: false, canReadAllMessages: false, canPost: false, verified: false }, [
+          issue('cannot_post', platformErrorText('readiness_check_failed', platformErrorStatus(err))),
+        ]);
       }
     },
   };

@@ -6,6 +6,7 @@ import type {
   ConversationRosterRequest,
 } from '@idaria/channel-sdk';
 
+import { logPlatformError, platformErrorStatus, platformErrorText } from './platformErrorText.js';
 import { DISCORD_CHANNEL_TYPE } from './renderer.js';
 
 /**
@@ -21,7 +22,9 @@ import { DISCORD_CHANNEL_TYPE } from './renderer.js';
  *    request; the roster is then everyone who can see the channel.
  *  - A very large server, a member list that came back shorter than the
  *    server's member count, or one that could not be read, is `partial` /
- *    `unknown` with the reason in `statusDetail`. Never `complete` on doubt.
+ *    `unknown` with the reason in `statusCode` / `statusDetail`. Never
+ *    `complete` on doubt. Both are written here, never taken from Discord's
+ *    error (ADR-0406).
  *
  * `fresh: true` skips this provider's cache and reads the bot's member list
  * now: the gateway cache when it holds every member (the intent keeps it
@@ -60,7 +63,8 @@ export type RosterSource =
        */
       readonly listedCount?: () => number;
     }
-  | { readonly type: 'unreadable'; readonly detail: string };
+  /** `code` and `detail` are plugin-written (ADR-0406). */
+  | { readonly type: 'unreadable'; readonly code: string; readonly detail: string };
 
 function participantOf(member: RosterMember): ConversationParticipant {
   const userRef: ChannelUserRef = {
@@ -82,6 +86,7 @@ export async function readRoster(
   source: RosterSource,
   self: RosterMember,
   now: () => Date = () => new Date(),
+  log?: (line: string) => void,
 ): Promise<ConversationRoster> {
   const selfParticipant = participantOf(self);
   const readAt = now().toISOString();
@@ -94,6 +99,7 @@ export async function readRoster(
       ...base,
       partial: true,
       status: 'unknown',
+      statusCode: source.code,
       statusDetail: source.detail,
     };
   }
@@ -106,7 +112,9 @@ export async function readRoster(
       ...base,
       partial: source.recipient === undefined,
       status: source.recipient ? 'complete' : 'partial',
-      ...(source.recipient ? {} : { statusDetail: 'The other side of this direct message is not known yet.' }),
+      ...(source.recipient
+        ? {}
+        : { statusCode: 'recipient_unknown', statusDetail: 'The other side of this direct message is not known yet.' }),
     };
   }
 
@@ -117,6 +125,7 @@ export async function readRoster(
       ...base,
       partial: true,
       status: 'unknown',
+      statusCode: 'members_intent_missing',
       statusDetail:
         'Discord only sends the member list of a server to bots with the privileged "Server Members" intent. Enable it in the plugin settings and in the Developer Portal.',
     };
@@ -126,13 +135,15 @@ export async function readRoster(
   try {
     viewers = dedupe(await source.viewers());
   } catch (err) {
+    logPlatformError('member_list_failed', 'roster read failed', err, log);
     return {
       conversationType: 'group',
       participants: [],
       ...base,
       partial: true,
       status: 'unknown',
-      statusDetail: `The member list could not be read: ${(err as Error).message}`,
+      statusCode: 'member_list_failed',
+      statusDetail: platformErrorText('member_list_failed', platformErrorStatus(err)),
     };
   }
   const withSelf = dedupe([...viewers, self]);
@@ -144,6 +155,7 @@ export async function readRoster(
       ...base,
       partial: true,
       status: 'partial',
+      statusCode: 'member_list_incomplete',
       statusDetail: `Discord listed ${String(listed)} of the server's ${String(source.memberCount)} members; who is missing is not known.`,
     };
   }
@@ -154,6 +166,7 @@ export async function readRoster(
       ...base,
       partial: true,
       status: 'partial',
+      statusCode: 'member_list_truncated',
       statusDetail: `The server has ${String(source.memberCount)} members, more than the ${String(MAX_LISTED_MEMBERS)} this channel lists; only members already known to the bot are listed.`,
     };
   }
@@ -175,6 +188,8 @@ export interface DiscordRosterProviderDeps {
   channelKey?: () => string | undefined;
   now?: () => Date;
   ttlMs?: number;
+  /** The server log, for the original of a failed read. */
+  log?: (line: string) => void;
 }
 
 /** The {@link ConversationRosterProvider} of ONE bot: what that bot can see. */
@@ -205,7 +220,7 @@ export class DiscordRosterProvider implements ConversationRosterProvider {
 
     const source = await this.deps.describe(conversationId);
     if (!source) return undefined;
-    const roster = await readRoster(source, self, this.#now);
+    const roster = await readRoster(source, self, this.#now, this.deps.log);
     // Only a read that reached the platform is worth reusing.
     if (roster.status !== 'unknown') this.#cache.set(conversationId, { at: nowMs, roster });
     return roster;

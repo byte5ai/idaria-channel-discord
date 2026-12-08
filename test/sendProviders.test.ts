@@ -242,26 +242,28 @@ describe('reaction (a thumbs-up on a message, spec 2043 §5.14)', () => {
     assert.deepEqual(reactions, []);
   });
 
-  it('maps 403, 404 and 429 and keeps Discord\'s message, never throws', async () => {
-    const httpError = (status: number, code: number | string, text: string): Error =>
-      Object.assign(new Error(text), { status, code });
-    const rateLimit = Object.assign(new Error('Request to use token, but token was unavailable'), { name: 'RateLimitError' });
+  it('maps 403, 404 and 429 to a fixed sentence, without Discord\'s message, never throws', async () => {
+    const httpError = (status: number, code: number | string): Error =>
+      Object.assign(new Error('MARKER-platform-words'), { status, code });
+    const rateLimit = Object.assign(new Error('MARKER-platform-words'), { name: 'RateLimitError' });
     const cases: [Error, string, string][] = [
-      [httpError(403, 50013, 'Missing Permissions'), 'not_permitted', 'Missing Permissions'],
-      [httpError(403, 90001, 'Reaction blocked'), 'not_permitted', 'Reaction blocked'],
-      [httpError(403, 50001, 'Missing Access'), 'not_permitted', 'Missing Access'],
-      [httpError(404, 10008, 'Unknown Message'), 'no_binding', 'Unknown Message'],
-      [httpError(404, 10003, 'Unknown Channel'), 'no_binding', 'Unknown Channel'],
-      [httpError(429, 'RateLimited', 'You are being rate limited.'), 'channel_error', 'You are being rate limited.'],
-      [rateLimit, 'channel_error', 'token was unavailable'],
-      [httpError(500, 0, 'Internal Server Error'), 'channel_error', 'Internal Server Error'],
-      [new Error('socket hang up'), 'channel_error', 'socket hang up'],
+      [httpError(403, 50013), 'not_permitted', '(HTTP 403, code reaction_forbidden)'],
+      [httpError(403, 90001), 'not_permitted', '(HTTP 403, code reaction_forbidden)'],
+      [httpError(403, 50001), 'not_permitted', '(HTTP 403, code reaction_forbidden)'],
+      [httpError(404, 10008), 'no_binding', '(HTTP 404, code reaction_target_gone)'],
+      [httpError(404, 10003), 'no_binding', '(HTTP 404, code reaction_target_gone)'],
+      [httpError(429, 'RateLimited'), 'channel_error', '(HTTP 429, code reaction_rate_limited)'],
+      [rateLimit, 'channel_error', '(code reaction_rate_limited)'],
+      [httpError(500, 0), 'channel_error', '(HTTP 500, code reaction_failed)'],
+      [new Error('MARKER-platform-words'), 'channel_error', '(code reaction_failed)'],
     ];
-    for (const [err, expected, text] of cases) {
+    for (const [err, expected, reference] of cases) {
       const { deps } = setup({}, { react: err });
       const out = await createDiscordConversationSendProvider(deps).react!(CHANNEL, MESSAGE, 'acknowledge', as);
-      assert.equal(out.outcome === 'unreachable' && out.code, expected, err.message);
-      assert.ok(out.outcome === 'unreachable' && out.message.includes(text), out.outcome === 'unreachable' ? out.message : '');
+      assert.equal(out.outcome === 'unreachable' && out.code, expected, reference);
+      const message = out.outcome === 'unreachable' ? out.message : '';
+      assert.ok(message.endsWith(reference), message);
+      assert.ok(!message.includes('MARKER'), message);
     }
   });
 

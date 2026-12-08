@@ -160,6 +160,7 @@ export async function activate(ctx: PluginContext, core: CoreApi): Promise<Chann
       describe: (conversationId) => connection.describeConversation(conversationId),
       self: () => connection.self(),
       channelKey: () => connection.channelKey(),
+      log: (line) => core.log('warn', line),
     });
     const readiness = { readinessFacts: (conversationId: string) => connection.readinessFacts(conversationId) };
     connection.start();
@@ -185,10 +186,11 @@ export async function activate(ctx: PluginContext, core: CoreApi): Promise<Chann
   // The kernel subscribes a process to all messages only on `ready`.
   core.registerReadinessProvider?.(
     channelId,
-    createDiscordReadinessProvider((key) => fleet.readinessFor(key), {
-      messageContentIntent,
-      guildsSwitchedOff: guildPolicy === 'off',
-    }),
+    createDiscordReadinessProvider(
+      (key) => fleet.readinessFor(key),
+      { messageContentIntent, guildsSwitchedOff: guildPolicy === 'off' },
+      (line) => core.log('warn', line),
+    ),
   );
 
   // Status / invite admin UI. web-ui renders this as an iframe (manifest
