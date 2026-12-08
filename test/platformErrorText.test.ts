@@ -6,7 +6,7 @@ import { describe, it } from 'node:test';
 import { InMemorySpeakerHistoryStore } from '@idaria/channel-sdk';
 import { Events } from 'discord.js';
 
-import { DiscordConnection, type DiscordConnectionDeps } from '../src/discordConnection.js';
+import { DiscordConnection, loginErrorCode, type DiscordConnectionDeps } from '../src/discordConnection.js';
 import { describeErrorForLog, PLATFORM_ERROR_TEXT, platformErrorText, type PlatformErrorCode } from '../src/platformErrorText.js';
 import { createDiscordReadinessProvider } from '../src/readiness.js';
 import { readRoster, type RosterMember } from '../src/roster.js';
@@ -55,6 +55,12 @@ describe('failure text (ADR 0406)', () => {
     const line = describeErrorForLog(Object.assign(platformError(50013, 403), { requestBody: 'BODY-SECRET' }));
     assert.match(line, /name=Error status=403 platformCode=50013 message=MARKER/);
     assert.doesNotMatch(line, /BODY-SECRET/);
+  });
+
+  it('a login failure is classed by its message, which is never copied', () => {
+    assert.equal(loginErrorCode(new Error('Used disallowed intents')), 'login_disallowed_intents');
+    assert.equal(loginErrorCode(new Error('An invalid token was provided.')), 'login_invalid_token');
+    assert.equal(loginErrorCode(new Error('getaddrinfo ENOTFOUND')), 'login_failed');
   });
 
   for (const [name, code] of [['a known', 10013], ['an unknown', 0]] as const) {
