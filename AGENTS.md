@@ -30,7 +30,7 @@ first reaction with that emoji, ADD_REACTIONS). The message is addressed by
 message id, as `buildCreatedEvent` reports them. The plugin itself never
 reacts on its own; the only reaction path is `SendPort.addOwnReaction`, called
 from `sendProviders.ts`. Error mapping: 404 → `no_binding`, 403 →
-`not_permitted`, 429 / other → `channel_error` with Discord's message.
+`not_permitted`, 429 / other → `channel_error`; the message is a fixed sentence from `src/platformErrorText.ts`, Discord's own words go to the log only (idaria ADR 0406).
 Contract: channel-sdk 0.3.9, plugin-api 1.82.0.
 
 ### Native facilitators: readiness, delivery, presence (spec 2043 §6.4, issue #6)

@@ -13,6 +13,7 @@ import type {
 } from '@idaria/channel-sdk';
 
 import { deliverProactive, type DeliveryContext } from './delivery.js';
+import { logPlatformError, platformErrorStatus, platformErrorText, type PlatformErrorCode } from './platformErrorText.js';
 import { DISCORD_CHANNEL_TYPE } from './renderer.js';
 
 /**
@@ -119,18 +120,24 @@ function apiCode(err: unknown): number | undefined {
   return typeof code === 'number' ? code : undefined;
 }
 
-function httpStatus(err: unknown): number | undefined {
-  const status = (err as { status?: unknown } | null)?.status;
-  return typeof status === 'number' ? status : undefined;
-}
-
 /** discord.js rejects with a `RateLimitError` (no status) when it is told not to queue. */
 function isRateLimited(err: unknown): boolean {
-  return httpStatus(err) === HTTP_TOO_MANY_REQUESTS || (err as { name?: unknown } | null)?.name === 'RateLimitError';
+  return platformErrorStatus(err) === HTTP_TOO_MANY_REQUESTS || (err as { name?: unknown } | null)?.name === 'RateLimitError';
 }
 
-function errorText(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
+/**
+ * A caught Discord failure as an outcome: the contract code, the fixed sentence
+ * of `reason`, and the original in the log under the same reason (ADR-0406).
+ */
+function failed(
+  code: Unreachable['code'],
+  reason: PlatformErrorCode,
+  err: unknown,
+  context: string,
+  deps: SendProviderDeps,
+): Unreachable {
+  logPlatformError(reason, context, err, (line) => deps.log('warn', line));
+  return unreachable(code, platformErrorText(reason, platformErrorStatus(err)));
 }
 
 /** The bot for `asChannelKey`, or why there is none. Never another bot. */
@@ -202,12 +209,10 @@ export function createDiscordTargetedSendProvider(lookup: DiscordBotLookup): Tar
         return { outcome: 'delivered', ...post };
       } catch (err) {
         const code = apiCode(err);
-        if (code === API_UNKNOWN_USER) return unreachable('user_not_found', 'Discord does not know this user');
-        if (code === API_CANNOT_DM_USER) {
-          return unreachable('blocked', 'the user does not accept direct messages from this bot');
-        }
-        deps.log('warn', 'discord targeted send failed', { error: errorText(err), code });
-        return unreachable('channel_error', errorText(err));
+        const context = 'targeted send failed';
+        if (code === API_UNKNOWN_USER) return failed('user_not_found', 'user_unknown', err, context, deps);
+        if (code === API_CANNOT_DM_USER) return failed('blocked', 'dm_blocked', err, context, deps);
+        return failed('channel_error', 'direct_send_failed', err, context, deps);
       }
     },
   };
@@ -215,13 +220,13 @@ export function createDiscordTargetedSendProvider(lookup: DiscordBotLookup): Tar
 
 type ReactionUnreachable = Extract<ConversationReactionOutcome, { outcome: 'unreachable' }>;
 
-/** A failed Create Reaction as the kernel's outcome; Discord's own message is kept. */
+/** A failed Create Reaction as the kernel's outcome: the class of the failure, never Discord's words. */
 function reactionFailure(err: unknown, deps: SendProviderDeps): ReactionUnreachable {
   const code = apiCode(err);
-  const status = httpStatus(err);
-  const platform = errorText(err);
+  const status = platformErrorStatus(err);
+  const context = 'reaction failed';
   if (code === API_UNKNOWN_CHANNEL || code === API_UNKNOWN_MESSAGE || status === HTTP_NOT_FOUND) {
-    return unreachable('no_binding', `the message or channel is gone or not visible to this bot: ${platform}`);
+    return failed('no_binding', 'reaction_target_gone', err, context, deps);
   }
   if (
     code === API_MISSING_ACCESS ||
@@ -229,16 +234,10 @@ function reactionFailure(err: unknown, deps: SendProviderDeps): ReactionUnreacha
     code === API_REACTION_BLOCKED ||
     status === HTTP_FORBIDDEN
   ) {
-    return unreachable(
-      'not_permitted',
-      `the bot may not react here (needs Add Reactions and Read Message History): ${platform}`,
-    );
+    return failed('not_permitted', 'reaction_forbidden', err, context, deps);
   }
-  if (isRateLimited(err)) {
-    return unreachable('channel_error', `Discord rate limit, no reaction was set: ${platform}`);
-  }
-  deps.log('warn', 'discord reaction failed', { error: platform, code, status });
-  return unreachable('channel_error', platform);
+  if (isRateLimited(err)) return failed('channel_error', 'reaction_rate_limited', err, context, deps);
+  return failed('channel_error', 'reaction_failed', err, context, deps);
 }
 
 /** Set a thumbs-up on a message as exactly the bot `asChannelKey` names. Never throws. */
@@ -295,14 +294,12 @@ export function createDiscordConversationSendProvider(lookup: DiscordBotLookup):
         return { outcome: 'delivered', ...post };
       } catch (err) {
         const code = apiCode(err);
-        if (code === API_UNKNOWN_CHANNEL) {
-          return unreachable('no_binding', 'the bot does not know this channel - it has not been added to that server');
-        }
+        const context = 'conversation send failed';
+        if (code === API_UNKNOWN_CHANNEL) return failed('no_binding', 'channel_unknown', err, context, deps);
         if (code === API_MISSING_ACCESS || code === API_MISSING_PERMISSIONS) {
-          return unreachable('not_permitted', 'the bot may not post in this channel');
+          return failed('not_permitted', 'post_forbidden', err, context, deps);
         }
-        deps.log('warn', 'discord conversation send failed', { error: errorText(err), code });
-        return unreachable('channel_error', errorText(err));
+        return failed('channel_error', 'send_failed', err, context, deps);
       }
     },
   };

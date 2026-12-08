@@ -100,7 +100,7 @@ describe('the readiness provider', () => {
     const provider = createDiscordReadinessProvider(() => source(new Error('gateway gone')), READY_SETTINGS);
     const report = await provider.check('c1', { asChannelKey: 'discord-app:222' });
     assert.equal(report.ready, false);
-    assert.match(report.missing[0]?.message ?? '', /gateway gone/);
+    assert.equal(report.missing[0]?.message, 'The channel could not be checked. (code readiness_check_failed)');
   });
 
   it('the fleet hands out the readiness of the default bot and of agent bots by key', () => {
