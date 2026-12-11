@@ -21,12 +21,12 @@ import type {
   AgentIdentityField,
   AgentIdentityProvider,
   AgentIdentityRefusal,
-  ConversationRoster,
-  ConversationRosterProvider,
-  ConversationRosterRequest,
+  ChatRoster,
+  ChatRosterProvider,
+  ChatRosterRequest,
 } from '@idaria/channel-sdk';
 
-import { discordBotChannelKey } from './conversationEvents.js';
+import { discordBotChannelKey } from './chatEvents.js';
 import type { ReadinessSource } from './readiness.js';
 import { DISCORD_CHANNEL_TYPE } from './renderer.js';
 import type { SendProviderDeps } from './sendProviders.js';
@@ -58,11 +58,11 @@ export interface DiscordBotRuntime {
   readonly appId: string;
   readonly name: string;
   readonly sendDeps: SendProviderDeps;
-  readonly roster: ConversationRosterProvider;
+  readonly roster: ChatRosterProvider;
   /** What the bot can tell about moderating a chat (#2043). Absent = never ready. */
   readonly readiness?: ReadinessSource;
   /** Can the bot see this channel (it is on the server, has access)? */
-  canSee(conversationId: string): Promise<boolean>;
+  canSee(chatId: string): Promise<boolean>;
   /** `connected` once the Gateway said ready. */
   status(): 'connected' | 'connecting' | 'error';
   /** The bot's Discord user id, once connected. */
@@ -74,7 +74,7 @@ export interface DiscordBotRuntime {
 export interface DiscordDefaultBot {
   channelKey(): string | undefined;
   readonly sendDeps: SendProviderDeps;
-  readonly roster: ConversationRosterProvider;
+  readonly roster: ChatRosterProvider;
   readonly readiness?: ReadinessSource;
   /** The token of the installation's own bot, to refuse it as an agent bot. */
   readonly token: string;
@@ -162,28 +162,28 @@ export class DiscordBotFleet {
   }
 
   /** The roster as the bot `asChannelKey` sees it; no key = the installation's own bot. */
-  rosterProvider(): ConversationRosterProvider {
+  rosterProvider(): ChatRosterProvider {
     return {
       channelType: DISCORD_CHANNEL_TYPE,
-      getRoster: (conversationId: string, opts?: ConversationRosterRequest): Promise<ConversationRoster | undefined> => {
+      getRoster: (chatId: string, opts?: ChatRosterRequest): Promise<ChatRoster | undefined> => {
         const key = opts?.asChannelKey?.trim().toLowerCase();
-        if (this.isDefaultKey(key)) return this.defaultBot.roster.getRoster(conversationId, opts);
+        if (this.isDefaultKey(key)) return this.defaultBot.roster.getRoster(chatId, opts);
         const runtime = key === undefined ? undefined : this.agentBots.get(key);
-        return runtime ? runtime.roster.getRoster(conversationId, opts) : Promise.resolve(undefined);
+        return runtime ? runtime.roster.getRoster(chatId, opts) : Promise.resolve(undefined);
       },
     };
   }
 
   /** The agent bots that can see this channel, cached for a minute. */
-  async presentIn(conversationId: string): Promise<readonly string[]> {
-    if (!SNOWFLAKE.test(conversationId)) return [];
-    const cached = this.presence.get(conversationId);
+  async presentIn(chatId: string): Promise<readonly string[]> {
+    if (!SNOWFLAKE.test(chatId)) return [];
+    const cached = this.presence.get(chatId);
     if (cached && Date.now() - cached.at < PRESENCE_TTL_MS) return cached.keys;
     const checks = await Promise.all(
-      [...this.agentBots.values()].map(async (r) => ((await r.canSee(conversationId).catch(() => false)) ? r.botKey : undefined)),
+      [...this.agentBots.values()].map(async (r) => ((await r.canSee(chatId).catch(() => false)) ? r.botKey : undefined)),
     );
     const keys = checks.filter((k): k is string => k !== undefined);
-    this.presence.set(conversationId, { at: Date.now(), keys });
+    this.presence.set(chatId, { at: Date.now(), keys });
     return keys;
   }
 
@@ -329,7 +329,7 @@ export function createDiscordAgentIdentityProvider(deps: AgentBotDeps): AgentIde
       return { state: 'stopped', detail: 'the bot is not running in this installation (token missing or rejected)' };
     },
     defaultChannelKey: () => deps.fleet.defaultBot.channelKey(),
-    presentIn: (conversationId) => deps.fleet.presentIn(conversationId),
+    presentIn: (chatId) => deps.fleet.presentIn(chatId),
   };
 }
 

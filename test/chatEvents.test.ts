@@ -1,13 +1,13 @@
-// Received messages as conversation events (#2086): a typed reply to a question the
+// Received messages as chat events (#2086): a typed reply to a question the
 // kernel posted as numbered text needs the reply, its reply target and whether the
 // bot was addressed. No emission without the kernel's registry.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { InMemorySpeakerHistoryStore, type ConversationMessageEvent } from '@idaria/channel-sdk';
+import { InMemorySpeakerHistoryStore, type ChatMessageEvent } from '@idaria/channel-sdk';
 import type { Message } from 'discord.js';
 
-import { buildCreatedEvent, discordBotChannelKey, isAddressedToBot } from '../src/conversationEvents.js';
+import { buildCreatedEvent, discordBotChannelKey, isAddressedToBot } from '../src/chatEvents.js';
 import { DiscordConnection, type DiscordConnectionDeps } from '../src/discordConnection.js';
 import { MIRA } from './helpers.js';
 
@@ -52,8 +52,8 @@ describe('the created event of a received message', () => {
     assert.deepEqual(event, {
       channelId: 'de.byte5.channel.discord',
       channelType: 'discord',
-      conversationId: 'thread-9',
-      conversationType: 'group',
+      chatId: 'thread-9',
+      chatType: 'group',
       receivedByChannelKey: `discord-app:${BOT}`,
       messageId: 'msg-2',
       revision: 0,
@@ -73,7 +73,7 @@ describe('the created event of a received message', () => {
     assert.equal(build({ mentionsBot: true })?.addressedToBot, true);
     assert.equal(build({ repliesToMessage: 'msg-1', repliedUserId: BOT })?.addressedToBot, true);
     assert.equal(build({ guild: false })?.addressedToBot, true);
-    assert.equal(build({ guild: false })?.conversationType, 'direct');
+    assert.equal(build({ guild: false })?.chatType, 'direct');
     assert.equal(build()?.addressedToBot, undefined);
     assert.equal(isAddressedToBot(stubMessage({ repliedUserId: 'someone-else' }), BOT), false);
   });
@@ -84,7 +84,7 @@ describe('the created event of a received message', () => {
 });
 
 describe('emission by the connection', () => {
-  function connection(emit?: (e: ConversationMessageEvent) => void, over: Partial<DiscordConnectionDeps> = {}) {
+  function connection(emit?: (e: ChatMessageEvent) => void, over: Partial<DiscordConnectionDeps> = {}) {
     const conn = new DiscordConnection({
       channelId: 'de.byte5.channel.discord',
       token: 'x',
@@ -96,7 +96,7 @@ describe('emission by the connection', () => {
       enableSlashCommand: false,
       speakerHistory: new InMemorySpeakerHistoryStore(),
       planTurn: () => ({ speaker: MIRA, run: async () => ({ text: 'ok', speaker: MIRA }) }),
-      ...(emit ? { emitConversationMessage: emit } : {}),
+      ...(emit ? { emitChatMessage: emit } : {}),
       ...over,
     });
     Object.assign(conn as unknown as Record<string, unknown>, { botUserId: BOT, botKey: discordBotChannelKey(BOT) });
@@ -104,7 +104,7 @@ describe('emission by the connection', () => {
   }
 
   it('a reply that does not mention the bot is still reported (the mention gate comes after)', async () => {
-    const events: ConversationMessageEvent[] = [];
+    const events: ChatMessageEvent[] = [];
     await connection((e) => void events.push(e))(stubMessage({ repliesToMessage: 'msg-1' }));
     assert.equal(events.length, 1);
     assert.equal(events[0]?.replyToMessageId, 'msg-1');
@@ -112,7 +112,7 @@ describe('emission by the connection', () => {
   });
 
   it('a mention is reported as addressed and also runs its turn', async () => {
-    const events: ConversationMessageEvent[] = [];
+    const events: ChatMessageEvent[] = [];
     let turns = 0;
     const run = connection((e) => void events.push(e), {
       planTurn: () => ({ speaker: MIRA, run: async () => (turns += 1, { text: 'ok', speaker: MIRA }) }),
@@ -132,7 +132,7 @@ describe('emission by the connection', () => {
   });
 
   it('nothing is reported for a person off the allowlist, or in a server the bot is switched off in', async () => {
-    const events: ConversationMessageEvent[] = [];
+    const events: ChatMessageEvent[] = [];
     await connection((e) => void events.push(e), {
       policy: { guildPolicy: 'mention', allowDms: true, ignoreBots: true, allowlist: new Set(['someone-else']) },
     })(stubMessage({ mentionsBot: true }));
@@ -156,7 +156,7 @@ describe('emission by the connection', () => {
 });
 
 describe('a typed answer to an open question starts no turn', () => {
-  type Report = (e: ConversationMessageEvent) => Promise<{ answeredCard: boolean }>;
+  type Report = (e: ChatMessageEvent) => Promise<{ answeredCard: boolean }>;
 
   function run(report: Report | undefined, over: Partial<DiscordConnectionDeps> = {}, message = stubMessage({ mentionsBot: true })) {
     const counts = { turns: 0, acks: 0, reports: 0, emits: 0, logs: [] as string[] };
@@ -171,8 +171,8 @@ describe('a typed answer to an open question starts no turn', () => {
       enableSlashCommand: false,
       speakerHistory: new InMemorySpeakerHistoryStore(),
       planTurn: () => ({ speaker: MIRA, run: async () => (counts.turns += 1, { text: 'ok', speaker: MIRA }) }),
-      emitConversationMessage: () => void (counts.emits += 1),
-      ...(report ? { reportConversationMessage: (e: ConversationMessageEvent) => (counts.reports += 1, report(e)) } : {}),
+      emitChatMessage: () => void (counts.emits += 1),
+      ...(report ? { reportChatMessage: (e: ChatMessageEvent) => (counts.reports += 1, report(e)) } : {}),
       ...over,
     });
     Object.assign(conn as unknown as Record<string, unknown>, { botUserId: BOT, botKey: discordBotChannelKey(BOT) });
@@ -215,7 +215,7 @@ describe('a typed answer to an open question starts no turn', () => {
     assert.equal(sync.counts.turns, 1);
   });
 
-  it('without reportConversationMessage the message is emitted and the turn runs, as before', async () => {
+  it('without reportChatMessage the message is emitted and the turn runs, as before', async () => {
     const { counts, done } = run(undefined);
     await done;
     assert.equal(counts.emits, 1);

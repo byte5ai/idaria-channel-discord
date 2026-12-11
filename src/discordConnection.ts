@@ -13,8 +13,8 @@ import {
 } from 'discord.js';
 
 import type {
-  ConversationMembershipEvent,
-  ConversationMessageEvent,
+  ChatMembershipEvent,
+  ChatMessageEvent,
   IncomingTurn,
   LogLevel,
   PaceClock,
@@ -37,8 +37,8 @@ import {
   isHumanAuthored,
   mentionsBot,
 } from './inbound.js';
-import { buildCreatedEvent, discordAuthor, discordBotChannelKey } from './conversationEvents.js';
-import { ConversationLifecycle } from './lifecycleEvents.js';
+import { buildCreatedEvent, discordAuthor, discordBotChannelKey } from './chatEvents.js';
+import { ChatLifecycle } from './lifecycleEvents.js';
 import { BotPresence } from './presence.js';
 import { logPlatformError, platformErrorText, type PlatformErrorCode } from './platformErrorText.js';
 import type { ReadinessFacts } from './readiness.js';
@@ -84,32 +84,32 @@ export interface DiscordConnectionDeps {
   /** Which agents spoke in which chat (name-line decision, INV-4). */
   speakerHistory: SpeakerHistoryStore;
   /**
-   * Tell the kernel about a received message (`core.emitConversationMessage`).
-   * Absent on a kernel without the conversation-message registry: nothing is
+   * Tell the kernel about a received message (`core.emitChatMessage`).
+   * Absent on a kernel without the chat-message registry: nothing is
    * emitted then. Fire-and-forget; the kernel drops what no subscription wants.
    */
-  emitConversationMessage?: (event: ConversationMessageEvent) => void;
+  emitChatMessage?: (event: ChatMessageEvent) => void;
   /**
-   * Like `emitConversationMessage`, but the kernel says whether it consumed the
-   * message as the typed answer to an open question (`core.reportConversationMessage`).
+   * Like `emitChatMessage`, but the kernel says whether it consumed the
+   * message as the typed answer to an open question (`core.reportChatMessage`).
    * Used for a message that would start a turn: a consumed answer starts none.
    * Absent: the message is emitted and the turn runs, as before.
    */
-  reportConversationMessage?: (event: ConversationMessageEvent) => Promise<{ answeredCard: boolean }>;
+  reportChatMessage?: (event: ChatMessageEvent) => Promise<{ answeredCard: boolean }>;
   /** How long a turn waits for that report before it runs anyway. Default 1.5 s. */
   reportTimeoutMs?: number;
   /** Timer seam for the pace behaviour (tests). */
   paceClock?: PaceClock;
   /**
    * #2089 — what the kernel is handed of a chat for this bot
-   * (`core.conversationDelivery`, else `all` where `isAllMessagesSubscribed`
+   * (`core.chatDelivery`, else `all` where `isAllMessagesSubscribed`
    * says so). `all`: a moderation's process reads every human message and
    * drives every turn, so the bot starts none of its own there. Absent or
    * `addressed` / `none`: the mention rules apply as before.
    */
-  conversationDelivery?: (conversationId: string, channelKey: string) => 'all' | 'addressed' | 'none';
-  /** `core.emitConversationEvent`: `bot_present` and server joins / leaves (#330, #2043). */
-  emitConversationEvent?: (event: ConversationMembershipEvent) => void;
+  chatDelivery?: (chatId: string, channelKey: string) => 'all' | 'addressed' | 'none';
+  /** `core.emitChatEvent`: `bot_present` and server joins / leaves (#330, #2043). */
+  emitChatEvent?: (event: ChatMembershipEvent) => void;
   /** Somebody joined, left or got other roles, or a channel's permissions changed: who sees what changed. */
   onAudienceChanged?: () => void;
   /**
@@ -156,14 +156,14 @@ export class DiscordConnection {
   private readonly ownPosts = new OwnPosts();
   private intentionalClose = false;
   private readonly presence: BotPresence;
-  private readonly lifecycle: ConversationLifecycle;
+  private readonly lifecycle: ChatLifecycle;
 
   constructor(private readonly deps: DiscordConnectionDeps) {
     const intents = [
       GatewayIntentBits.Guilds,
       GatewayIntentBits.GuildMessages,
       GatewayIntentBits.DirectMessages,
-      // People's reactions as conversation events (#2043); not privileged.
+      // People's reactions as chat events (#2043); not privileged.
       GatewayIntentBits.GuildMessageReactions,
       GatewayIntentBits.DirectMessageReactions,
     ];
@@ -181,15 +181,15 @@ export class DiscordConnection {
 
     this.presence = new BotPresence({
       channelId: deps.channelId,
-      ...(deps.emitConversationEvent ? { emit: deps.emitConversationEvent } : {}),
+      ...(deps.emitChatEvent ? { emit: deps.emitChatEvent } : {}),
       log: deps.log,
     });
-    this.lifecycle = new ConversationLifecycle({
+    this.lifecycle = new ChatLifecycle({
       channelId: deps.channelId,
       botKey: () => this.botKey,
       botUserId: () => this.botUserId,
       policy: { hears: (author, guildId, isDirect) => this.hears(author, guildId, isDirect) },
-      ...(deps.emitConversationMessage ? { emit: deps.emitConversationMessage } : {}),
+      ...(deps.emitChatMessage ? { emit: deps.emitChatMessage } : {}),
       log: deps.log,
     });
 
@@ -263,9 +263,9 @@ export class DiscordConnection {
     }
   }
 
-  private deliveryContext(conversationKey: string): DeliveryContext {
+  private deliveryContext(chatKey: string): DeliveryContext {
     return {
-      conversationKey: `discord:${conversationKey}`,
+      chatKey: `discord:${chatKey}`,
       speakerHistory: this.deps.speakerHistory,
       log: this.deps.log,
       ...(this.deps.agentBot ? { nativeIdentity: true } : {}),
@@ -318,7 +318,7 @@ export class DiscordConnection {
       // (with *Ignore bots* off as well): it is not handed over at all.
       if (!dm && this.deliveryOf(message.channelId) === 'all') {
         if (!isHumanAuthored(message)) {
-          this.deps.log('info', 'discord message in a facilitated conversation dropped: no person wrote it', {
+          this.deps.log('info', 'discord message in a moderated chat dropped: no person wrote it', {
             channel: message.channelId,
             author: message.author.id,
             webhook: message.webhookId !== null && message.webhookId !== undefined,
@@ -391,13 +391,13 @@ export class DiscordConnection {
   }
 
   /** The kernel's delivery mode for this bot here; `none` on doubt, never `all` without a statement. */
-  private deliveryOf(conversationId: string): 'all' | 'addressed' | 'none' {
-    if (!this.deps.conversationDelivery || !this.botKey) return 'none';
+  private deliveryOf(chatId: string): 'all' | 'addressed' | 'none' {
+    if (!this.deps.chatDelivery || !this.botKey) return 'none';
     try {
-      const mode = this.deps.conversationDelivery(conversationId, this.botKey);
+      const mode = this.deps.chatDelivery(chatId, this.botKey);
       return mode === 'all' || mode === 'addressed' ? mode : 'none';
     } catch (err) {
-      this.deps.log('warn', 'discord delivery lookup failed', { error: (err as Error).message, channel: conversationId });
+      this.deps.log('warn', 'discord delivery lookup failed', { error: (err as Error).message, channel: chatId });
       return 'none';
     }
   }
@@ -422,9 +422,9 @@ export class DiscordConnection {
       this.deps.onAudienceChanged?.();
       if (member.user.bot) return;
       const occurredAt = new Date().toISOString();
-      const visibleTo = (conversationId: string): boolean => {
+      const visibleTo = (chatId: string): boolean => {
         if (change === 'removed') return true;
-        const channel = this.client.channels.cache.get(conversationId);
+        const channel = this.client.channels.cache.get(chatId);
         if (!channel || channel.isDMBased()) return false;
         return channel.permissionsFor(member as GuildMember)?.has(PermissionFlagsBits.ViewChannel) === true;
       };
@@ -457,13 +457,13 @@ export class DiscordConnection {
    * longer than the report timeout.
    */
   private async reportCreated(message: Message, text: string | undefined, startsTurn: boolean): Promise<boolean> {
-    const { reportConversationMessage: report, emitConversationMessage: emit } = this.deps;
+    const { reportChatMessage: report, emitChatMessage: emit } = this.deps;
     if ((!report && !emit) || !this.botKey) return false;
-    let event: ConversationMessageEvent | undefined;
+    let event: ChatMessageEvent | undefined;
     try {
       event = buildCreatedEvent(this.deps.channelId, this.botKey, this.botUserId, message, text);
     } catch (err) {
-      this.deps.log('warn', 'discord conversation event not built', { error: (err as Error).message });
+      this.deps.log('warn', 'discord chat event not built', { error: (err as Error).message });
       return false;
     }
     if (!event) return false;
@@ -471,7 +471,7 @@ export class DiscordConnection {
     try {
       emit?.(event);
     } catch (err) {
-      this.deps.log('warn', 'discord conversation event not emitted', { error: (err as Error).message });
+      this.deps.log('warn', 'discord chat event not emitted', { error: (err as Error).message });
     }
     return false;
   }
@@ -485,12 +485,12 @@ export class DiscordConnection {
     try {
       const verdict = await Promise.race([Promise.resolve().then(report), timedOut]);
       if (verdict === 'timeout') {
-        this.deps.log('warn', 'discord conversation report timed out; the turn runs', { channel: channelId });
+        this.deps.log('warn', 'discord chat report timed out; the turn runs', { channel: channelId });
         return false;
       }
       return verdict.answeredCard === true;
     } catch (err) {
-      this.deps.log('warn', 'discord conversation report failed; the turn runs', {
+      this.deps.log('warn', 'discord chat report failed; the turn runs', {
         error: (err as Error).message,
         channel: channelId,
       });
@@ -538,7 +538,7 @@ export class DiscordConnection {
     interaction: ChatInputCommandInteraction,
     turn: IncomingTurn,
   ): Promise<void> {
-    const ctx = this.deliveryContext(turn.conversationId);
+    const ctx = this.deliveryContext(turn.chatId);
     try {
       const planned = this.deps.planTurn(turn);
       const paced = await runPaced(
@@ -581,10 +581,10 @@ export class DiscordConnection {
    * What this bot can tell about who is in a chat, for the roster
    * provider. `undefined` when the bot cannot see the channel.
    */
-  async describeConversation(conversationId: string): Promise<RosterSource | undefined> {
+  async describeChat(chatId: string): Promise<RosterSource | undefined> {
     let channel;
     try {
-      channel = await this.client.channels.fetch(conversationId);
+      channel = await this.client.channels.fetch(chatId);
     } catch {
       return undefined;
     }
@@ -619,14 +619,14 @@ export class DiscordConnection {
    * What this bot can tell about moderating a chat, for the
    * readiness provider (`readiness.ts` turns it into the report).
    */
-  async readinessFacts(conversationId: string): Promise<ReadinessFacts> {
+  async readinessFacts(chatId: string): Promise<ReadinessFacts> {
     const self = this.client.user;
     if (!self || this.deps.state.status !== 'connected') {
       return { kind: 'offline', detail: this.deps.state.lastError ?? `status ${this.deps.state.status}` };
     }
     let channel;
     try {
-      channel = await this.client.channels.fetch(conversationId);
+      channel = await this.client.channels.fetch(chatId);
     } catch {
       return { kind: 'not_visible' };
     }
@@ -651,9 +651,9 @@ export class DiscordConnection {
   }
 
   /** Can this bot see (and so post into) the chat? For "who can be heard here". */
-  async canSee(conversationId: string): Promise<boolean> {
+  async canSee(chatId: string): Promise<boolean> {
     try {
-      return (await this.client.channels.fetch(conversationId)) !== null;
+      return (await this.client.channels.fetch(chatId)) !== null;
     } catch {
       return false;
     }

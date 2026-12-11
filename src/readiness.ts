@@ -7,7 +7,7 @@ import { DISCORD_CHANNEL_TYPE } from './renderer.js';
 /**
  * Can ONE bot moderate a Discord chat (#2043 §6.4, kernel #2091)?
  * The kernel asks before it subscribes a moderator's process to every
- * message of a chat (`conversationMessages@2`, mode `all`) and
+ * message of a chat (`chatMessages@2`, mode `all`) and
  * refuses with `not_ready` when this says no. So the report is honest: it
  * says `ready` only when every human message there reaches the kernel as an
  * event with its text, and names each thing that is missing otherwise.
@@ -97,7 +97,7 @@ export function readinessReport(facts: ReadinessFacts, settings: ReadinessSettin
       ]);
     case 'direct':
       return report({ installed: true, canReadAllMessages: true, canPost: true }, [
-        issue('unsupported_conversation', 'A direct message is not a group chat; moderation runs in a server channel or thread.'),
+        issue('unsupported_chat', 'A direct message is not a group chat; moderation runs in a server channel or thread.'),
       ]);
     case 'guild_channel': {
       const missing = readIssues(facts, settings);
@@ -114,7 +114,7 @@ export function readinessReport(facts: ReadinessFacts, settings: ReadinessSettin
 
 /** One bot's side of the check: its facts about a chat. */
 export interface ReadinessSource {
-  readinessFacts(conversationId: string): Promise<ReadinessFacts>;
+  readinessFacts(chatId: string): Promise<ReadinessFacts>;
 }
 
 /** The bot behind `asChannelKey`, or undefined when no such bot runs here (never another bot). */
@@ -128,7 +128,7 @@ export function createDiscordReadinessProvider(
 ): ChannelReadinessProvider {
   return {
     channelType: DISCORD_CHANNEL_TYPE,
-    async check(conversationId, opts) {
+    async check(chatId, opts) {
       const key = opts.asChannelKey.trim().toLowerCase();
       const source = lookup(key);
       if (!source) {
@@ -137,7 +137,7 @@ export function createDiscordReadinessProvider(
         ]);
       }
       try {
-        return readinessReport(await source.readinessFacts(conversationId), settings);
+        return readinessReport(await source.readinessFacts(chatId), settings);
       } catch (err) {
         logPlatformError('readiness_check_failed', 'readiness check failed', err, log);
         return report({ installed: false, canReadAllMessages: false, canPost: false, verified: false }, [

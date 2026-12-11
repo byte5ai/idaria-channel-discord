@@ -1,9 +1,9 @@
 import type { BaseMessageOptions } from 'discord.js';
 
-import type { ConversationReaction } from '@idaria/plugin-api';
+import type { ChatReaction } from '@idaria/plugin-api';
 import type {
-  ConversationReactionOutcome,
-  ConversationSendProvider,
+  ChatReactionOutcome,
+  ChatSendProvider,
   LogLevel,
   SendProviderCapabilities,
   SpeakerHistoryStore,
@@ -19,7 +19,7 @@ import { DISCORD_CHANNEL_TYPE } from './renderer.js';
 /**
  * Kernel-initiated sends of this channel: a notification to one person
  * (`TargetedSendProvider`, a DM) and a post into a chat
- * (`ConversationSendProvider`, a channel or thread). Plain text only.
+ * (`ChatSendProvider`, a channel or thread). Plain text only.
  *
  * What the provider DECLARES is what it does, nothing more (#2043):
  *  - `asChannelKey`: the post goes out through exactly the bot that key
@@ -27,13 +27,13 @@ import { DISCORD_CHANNEL_TYPE } from './renderer.js';
  *    own bot (spec 2042 §5.3). An unknown key is refused, never answered
  *    through another bot. Without `asChannelKey` the installation's bot posts;
  *  - no `poll` / `card`: the kernel posts a poll or question card without
- *    native support as numbered text through `sendToConversation` itself and
+ *    native support as numbered text through `sendToChat` itself and
  *    turns a typed reply into the answer; this provider only reports the id
  *    of the Discord message it posted (`messageId`), which a reply points at.
- *    The replies reach the kernel as `created` events (`conversationEvents.ts`);
+ *    The replies reach the kernel as `created` events (`chatEvents.ts`);
  *  - no `mentions`, no `aiLabel`: the kernel adds the instance's disclosure
  *    line to the text instead;
- *  - `reactions` (conversation provider only, spec 2043 §5.14): a thumbs-up
+ *  - `reactions` (chat provider only, spec 2043 §5.14): a thumbs-up
  *    on a message, set by exactly the bot `asChannelKey` names, through
  *    Discord's Create Reaction (`PUT /channels/{channel.id}/messages/
  *    {message.id}/reactions/{emoji}/@me`, 204 on success; needs
@@ -43,14 +43,14 @@ import { DISCORD_CHANNEL_TYPE } from './renderer.js';
 /** The capabilities of the DM provider: the named identity, otherwise text only. */
 export const DISCORD_SEND_CAPABILITIES: SendProviderCapabilities = Object.freeze({ asChannelKey: true });
 
-/** The capabilities of the conversation provider: also reactions as the named identity. */
-export const DISCORD_CONVERSATION_CAPABILITIES: SendProviderCapabilities = Object.freeze({
+/** The capabilities of the chat provider: also reactions as the named identity. */
+export const DISCORD_CHAT_CAPABILITIES: SendProviderCapabilities = Object.freeze({
   asChannelKey: true,
   reactions: true,
 });
 
 /** The platform form of each kernel reaction: Discord's unicode thumbs-up. */
-const REACTION_EMOJI: Readonly<Record<ConversationReaction, string>> = Object.freeze({ acknowledge: '\u{1F44D}' });
+const REACTION_EMOJI: Readonly<Record<ChatReaction, string>> = Object.freeze({ acknowledge: '\u{1F44D}' });
 
 const SNOWFLAKE = /^\d{15,25}$/;
 const DISCORD_USER_PRINCIPAL = /^(?:user:)?discord-user:(\d{15,25})$/i;
@@ -164,9 +164,9 @@ function refuseRichMessage(message: TargetedMessage): Unreachable | undefined {
 }
 
 /** How a send through `deps` renders (its speaker history, its name line rule). */
-export function sendDeliveryContext(deps: SendProviderDeps, conversationKey: string): DeliveryContext {
+export function sendDeliveryContext(deps: SendProviderDeps, chatKey: string): DeliveryContext {
   return {
-    conversationKey: `discord:${conversationKey}`,
+    chatKey: `discord:${chatKey}`,
     speakerHistory: deps.speakerHistory,
     log: deps.log,
     ...(deps.nativeIdentity ? { nativeIdentity: true } : {}),
@@ -182,7 +182,7 @@ export function discordUserIdOf(target: {
   return DISCORD_USER_PRINCIPAL.exec(target.principalId.trim())?.[1];
 }
 
-/** Notify ONE person by direct message. The kernel resolves roles and principals; this only delivers. */
+/** Notify ONE person by direct message. The kernel resolves groups and principals; this only delivers. */
 export function createDiscordTargetedSendProvider(lookup: DiscordBotLookup): TargetedSendProvider {
   return {
     channelType: DISCORD_CHANNEL_TYPE,
@@ -218,7 +218,7 @@ export function createDiscordTargetedSendProvider(lookup: DiscordBotLookup): Tar
   };
 }
 
-type ReactionUnreachable = Extract<ConversationReactionOutcome, { outcome: 'unreachable' }>;
+type ReactionUnreachable = Extract<ChatReactionOutcome, { outcome: 'unreachable' }>;
 
 /** A failed Create Reaction as the kernel's outcome: the class of the failure, never Discord's words. */
 function reactionFailure(err: unknown, deps: SendProviderDeps): ReactionUnreachable {
@@ -243,58 +243,58 @@ function reactionFailure(err: unknown, deps: SendProviderDeps): ReactionUnreacha
 /** Set a thumbs-up on a message as exactly the bot `asChannelKey` names. Never throws. */
 async function reactAs(
   lookup: DiscordBotLookup,
-  conversationId: string,
+  chatId: string,
   messageId: string,
-  reaction: ConversationReaction,
+  reaction: ChatReaction,
   asChannelKey: string | undefined,
-): Promise<ConversationReactionOutcome> {
+): Promise<ChatReactionOutcome> {
   // A reaction always names its identity; without one it is not set, not set as the installation's bot.
   if (!asChannelKey?.trim()) return unreachable('not_permitted', 'a reaction names no Discord bot - nothing was set');
   const deps = botFor(lookup, asChannelKey);
   if (isUnreachable(deps)) return deps;
   const emoji = Object.hasOwn(REACTION_EMOJI, reaction) ? REACTION_EMOJI[reaction] : undefined;
   if (!emoji) return unreachable('channel_error', `this Discord channel has no reaction '${String(reaction)}'`);
-  if (!SNOWFLAKE.test(conversationId) || !SNOWFLAKE.test(messageId)) {
-    return unreachable('no_binding', `'${conversationId}' / '${messageId}' is not a Discord channel and message id`);
+  if (!SNOWFLAKE.test(chatId) || !SNOWFLAKE.test(messageId)) {
+    return unreachable('no_binding', `'${chatId}' / '${messageId}' is not a Discord channel and message id`);
   }
   try {
-    const channel = await deps.port.channel(conversationId);
+    const channel = await deps.port.channel(chatId);
     if (!deps.isAllowed(undefined, channel.guildId)) {
       return unreachable('not_permitted', 'this server is not on the channel\'s allowlist');
     }
-    await deps.port.addOwnReaction(ownReactionRoute(conversationId, messageId, emoji));
+    await deps.port.addOwnReaction(ownReactionRoute(chatId, messageId, emoji));
     return { outcome: 'reacted' };
   } catch (err) {
     return reactionFailure(err, deps);
   }
 }
 
-/** Post INTO a channel or thread (`conversationId` is the Discord channel id). */
-export function createDiscordConversationSendProvider(lookup: DiscordBotLookup): ConversationSendProvider {
+/** Post INTO a channel or thread (`chatId` is the Discord channel id). */
+export function createDiscordChatSendProvider(lookup: DiscordBotLookup): ChatSendProvider {
   return {
     channelType: DISCORD_CHANNEL_TYPE,
-    supports: DISCORD_CONVERSATION_CAPABILITIES,
-    react: (conversationId, messageId, reaction, opts) =>
-      reactAs(lookup, conversationId, messageId, reaction, opts?.asChannelKey),
-    async sendToConversation(conversationId, message, opts): Promise<TargetedDeliveryOutcome> {
+    supports: DISCORD_CHAT_CAPABILITIES,
+    react: (chatId, messageId, reaction, opts) =>
+      reactAs(lookup, chatId, messageId, reaction, opts?.asChannelKey),
+    async sendToChat(chatId, message, opts): Promise<TargetedDeliveryOutcome> {
       const deps = botFor(lookup, opts?.asChannelKey);
       if (isUnreachable(deps)) return deps;
       const rich = refuseRichMessage(message);
       if (rich) return rich;
-      if (!SNOWFLAKE.test(conversationId)) {
-        return unreachable('no_binding', `'${conversationId}' is not a Discord channel id`);
+      if (!SNOWFLAKE.test(chatId)) {
+        return unreachable('no_binding', `'${chatId}' is not a Discord channel id`);
       }
       try {
-        const channel = await deps.port.channel(conversationId);
+        const channel = await deps.port.channel(chatId);
         if (!deps.isAllowed(undefined, channel.guildId)) {
           return unreachable('not_permitted', 'this server is not on the channel\'s allowlist');
         }
-        const post = await deliverProactive(channel, message, sendDeliveryContext(deps, conversationId));
+        const post = await deliverProactive(channel, message, sendDeliveryContext(deps, chatId));
         if (!post) return unreachable('channel_error', 'the message had no text to post');
         return { outcome: 'delivered', ...post };
       } catch (err) {
         const code = apiCode(err);
-        const context = 'conversation send failed';
+        const context = 'chat send failed';
         if (code === API_UNKNOWN_CHANNEL) return failed('no_binding', 'channel_unknown', err, context, deps);
         if (code === API_MISSING_ACCESS || code === API_MISSING_PERMISSIONS) {
           return failed('not_permitted', 'post_forbidden', err, context, deps);

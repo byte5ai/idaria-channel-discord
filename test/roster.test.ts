@@ -15,7 +15,7 @@ const ids = (r: { participants: readonly { userRef: { id: string } }[] }) => r.p
 describe('roster', () => {
   it('a DM is complete: the user and this bot', async () => {
     const roster = await readRoster({ type: 'direct', recipient: ULI }, BOT);
-    assert.equal(roster.conversationType, 'direct');
+    assert.equal(roster.chatType, 'direct');
     assert.equal(rosterStatusOf(roster), 'complete');
     assert.deepEqual(ids(roster), ['bot', 'u1']);
     assert.equal(roster.self?.userRef.id, 'bot');
@@ -38,7 +38,7 @@ describe('roster', () => {
   it('with the intent a small server channel is complete: everyone who can see it, plus the bot', async () => {
     const roster = await readRoster({ type: 'guild', canListMembers: true, memberCount: 3, viewers: async () => [ULI, MAX] }, BOT);
     assert.equal(rosterStatusOf(roster), 'complete');
-    assert.equal(roster.conversationType, 'group');
+    assert.equal(roster.chatType, 'group');
     assert.deepEqual(ids(roster), ['bot', 'u1', 'u2']);
   });
 

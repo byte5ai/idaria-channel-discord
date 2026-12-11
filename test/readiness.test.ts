@@ -66,7 +66,7 @@ describe('readiness of one bot in one chat', () => {
 
   it('a channel the bot cannot see is not installed; a DM is no group; an offline bot is unverified', () => {
     assert.deepEqual(codes(readinessReport({ kind: 'not_visible' }, READY_SETTINGS)), ['app_not_installed']);
-    assert.deepEqual(codes(readinessReport({ kind: 'direct' }, READY_SETTINGS)), ['unsupported_conversation']);
+    assert.deepEqual(codes(readinessReport({ kind: 'direct' }, READY_SETTINGS)), ['unsupported_chat']);
     const offline = readinessReport({ kind: 'offline', detail: 'status connecting' }, READY_SETTINGS);
     assert.equal(offline.ready, false);
     assert.equal(offline.verified, false);

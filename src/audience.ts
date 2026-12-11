@@ -1,4 +1,4 @@
-import type { ConversationRoster } from '@idaria/channel-sdk';
+import type { ChatRoster } from '@idaria/channel-sdk';
 
 /**
  * The audience of a server-channel turn, for the kernel's audience floor
@@ -10,7 +10,7 @@ import type { ConversationRoster } from '@idaria/channel-sdk';
  * moderation engine's own turns only, not for a person's turn.
  *
  * Structural mirror of the kernel's `ChatParticipant` /
- * `ChatParticipantsProvider` (harness-orchestrator `chatParticipants.ts`),
+ * `ChatParticipantsProvider` (harness-agent-runtime `chatParticipants.ts`),
  * like the Teams and Telegram channels declare it.
  */
 export interface ChatParticipant {
@@ -39,13 +39,13 @@ export interface TurnContextModule {
  * bot included): they are left out, as the Teams roster lists people only.
  */
 export function chatParticipantsOf(
-  read: (conversationId: string) => Promise<ConversationRoster | undefined>,
-  conversationId: string,
+  read: (chatId: string) => Promise<ChatRoster | undefined>,
+  chatId: string,
 ): ChatParticipantsProvider {
   const list = async (): Promise<ChatParticipant[]> => {
-    let roster: ConversationRoster | undefined;
+    let roster: ChatRoster | undefined;
     try {
-      roster = await read(conversationId);
+      roster = await read(chatId);
     } catch {
       return [];
     }

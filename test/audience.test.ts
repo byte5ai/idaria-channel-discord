@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import type { ChatAgent, ChatTurnInput, ConversationRoster, IncomingTurn } from '@idaria/channel-sdk';
+import type { ChatAgent, ChatTurnInput, ChatRoster, IncomingTurn } from '@idaria/channel-sdk';
 
 import { chatParticipantsOf, type ChatParticipantsProvider } from '../src/audience.js';
 import { PendingChoices } from '../src/choices.js';
@@ -12,9 +12,9 @@ import { MIRA } from './helpers.js';
 
 const SELF = { userRef: { kind: 'discord-user', id: 'bot-1', displayName: 'Nora' }, isBot: true };
 
-function roster(status: ConversationRoster['status'], extra: Partial<ConversationRoster> = {}): ConversationRoster {
+function roster(status: ChatRoster['status'], extra: Partial<ChatRoster> = {}): ChatRoster {
   return {
-    conversationType: 'group',
+    chatType: 'group',
     participants: [
       { userRef: { kind: 'discord-user', id: 'u1', displayName: 'Uli' }, isBot: false },
       { userRef: { kind: 'discord-user', id: 'u2', displayName: 'Ute' }, isBot: false },
@@ -26,16 +26,16 @@ function roster(status: ConversationRoster['status'], extra: Partial<Conversatio
     partial: status !== 'complete',
     status,
     ...extra,
-  } as ConversationRoster;
+  } as ChatRoster;
 }
 
 function turn(over: Partial<IncomingTurn> = {}): IncomingTurn {
   return {
     channelId: 'de.byte5.channel.discord',
-    conversationId: 'chan-1',
+    chatId: 'chan-1',
     channelType: 'discord',
     channelKey: 'chan-1',
-    conversationType: 'group',
+    chatType: 'group',
     userRef: { kind: 'discord-user', id: 'u1', displayName: 'Uli' },
     text: 'Bitte moderiere eine Abstimmung',
     metadata: { guildId: 'g1', messageId: 'm1' },
@@ -89,7 +89,7 @@ describe('a group turn runs with its participants installed (the floor would ref
       choices: new PendingChoices(),
       log: () => undefined,
       audience: {
-        participants: (conversationId) => chatParticipantsOf(async () => roster('complete'), conversationId),
+        participants: (chatId) => chatParticipantsOf(async () => roster('complete'), chatId),
         runWith: async (participants, fn) => {
           installed.push(participants);
           insideScope = true;
@@ -114,7 +114,7 @@ describe('a group turn runs with its participants installed (the floor would ref
 
   it('a direct message needs no roster scope (the kernel reads it as a one-reader room)', async () => {
     const { d, installed, seenInside } = setup();
-    await planTurn(d, turn({ conversationType: 'direct' })).run();
+    await planTurn(d, turn({ chatType: 'direct' })).run();
     assert.equal(installed.length, 0);
     assert.deepEqual(seenInside, [false]);
   });

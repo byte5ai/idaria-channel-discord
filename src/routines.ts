@@ -31,30 +31,30 @@ export interface DiscordDeliveryRef {
   readonly kind: 'channel';
   readonly channelId: string;
   /** The Discord channel (or `dm:<userId>`) the turn came from. */
-  readonly conversationId: string;
+  readonly chatId: string;
   /** The agent's own bot the chat runs through; absent = the installation's bot. */
   readonly asChannelKey?: string;
 }
 
 /** Opens one turn's routines scope; the runner wraps the turn body. */
-export type DiscordRoutineTurn = (info: { readonly userId: string; readonly conversationId: string }) => RoutineTurnRunner;
+export type DiscordRoutineTurn = (info: { readonly userId: string; readonly chatId: string }) => RoutineTurnRunner;
 
 export function createDiscordRoutineTurn(
   routines: Pick<RoutinesIntegration, 'beginRoutineTurn'>,
   channelId: string,
   asChannelKey: () => string | undefined,
 ): DiscordRoutineTurn {
-  return ({ userId, conversationId }) => {
+  return ({ userId, chatId }) => {
     const key = asChannelKey();
-    const conversationRef: DiscordDeliveryRef = {
+    const chatRef: DiscordDeliveryRef = {
       kind: 'channel',
       channelId,
-      conversationId,
+      chatId,
       ...(key ? { asChannelKey: key } : {}),
     };
     // Triggers and routines only: a guild channel or an agent's bot is not
     // where the person's Conductor reminders go (`conductorBinding: false`).
-    return routines.beginRoutineTurn({ userId, channel: DISCORD_CHANNEL_TYPE, conversationRef, conductorBinding: false });
+    return routines.beginRoutineTurn({ userId, channel: DISCORD_CHANNEL_TYPE, chatRef, conductorBinding: false });
   };
 }
 
@@ -62,31 +62,31 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 const SNOWFLAKE = /^\d{15,25}$/;
 
 /** The chat and bot of a delivery ref, or undefined when it is not one of ours. */
-export function parseDeliveryRef(ref: unknown): { conversationId: string; asChannelKey: string | undefined } | undefined {
-  if (!isRecord(ref) || typeof ref['conversationId'] !== 'string') return undefined;
-  const conversationId = ref['conversationId'];
-  const dmUser = conversationId.startsWith('dm:') ? conversationId.slice(3) : undefined;
-  if (!SNOWFLAKE.test(dmUser ?? conversationId)) return undefined;
+export function parseDeliveryRef(ref: unknown): { chatId: string; asChannelKey: string | undefined } | undefined {
+  if (!isRecord(ref) || typeof ref['chatId'] !== 'string') return undefined;
+  const chatId = ref['chatId'];
+  const dmUser = chatId.startsWith('dm:') ? chatId.slice(3) : undefined;
+  if (!SNOWFLAKE.test(dmUser ?? chatId)) return undefined;
   const raw = ref['asChannelKey'];
   const asChannelKey = typeof raw === 'string' && raw.trim() !== '' ? raw.trim().toLowerCase() : undefined;
-  return { conversationId, asChannelKey };
+  return { chatId, asChannelKey };
 }
 
 export function createDiscordProactiveSend(lookup: DiscordBotLookup): ProactiveSend {
-  return async (conversationRef, message) => {
-    const ref = parseDeliveryRef(conversationRef);
+  return async (chatRef, message) => {
+    const ref = parseDeliveryRef(chatRef);
     if (!ref) throw new Error('not a Discord delivery: the ref names no Discord channel');
     const deps = lookup(ref.asChannelKey);
     if (!deps) throw new Error(`no Discord bot '${ref.asChannelKey ?? 'default'}' runs in this installation; nothing was sent`);
     // "Nothing to report this run": dropped, the run history keeps the turn.
     if (isNoReply(message)) return;
-    const channel = ref.conversationId.startsWith('dm:')
-      ? await deps.port.directChannel(ref.conversationId.slice(3))
-      : await deps.port.channel(ref.conversationId);
+    const channel = ref.chatId.startsWith('dm:')
+      ? await deps.port.directChannel(ref.chatId.slice(3))
+      : await deps.port.channel(ref.chatId);
     if (!deps.isAllowed(undefined, channel.guildId)) throw new Error("this server is not on the channel's allowlist");
     // An agent's words carry its speaker; kernel texts (approvals, reminders) name nobody.
     const answer: SemanticAnswer =
       message.speaker?.kind === 'agent' ? { text: message.text, speaker: message.speaker } : systemAnswer(message.text);
-    await deliverToChannel(channel, answer, sendDeliveryContext(deps, ref.conversationId));
+    await deliverToChannel(channel, answer, sendDeliveryContext(deps, ref.chatId));
   };
 }

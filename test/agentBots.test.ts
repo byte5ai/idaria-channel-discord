@@ -18,7 +18,7 @@ import {
 } from '../src/agentBots.js';
 import { PendingChoices } from '../src/choices.js';
 import { renderAnswer } from '../src/renderer.js';
-import { createDiscordConversationSendProvider, type SendProviderDeps } from '../src/sendProviders.js';
+import { createDiscordChatSendProvider, type SendProviderDeps } from '../src/sendProviders.js';
 import { planTurn } from '../src/turn.js';
 import { MIRA } from './helpers.js';
 
@@ -207,11 +207,11 @@ describe('fleet', () => {
     const posted: string[] = [];
     const r = rig(mira, posted);
     await r.fleet.add(runtime(MIRA_APP, posted));
-    const send = createDiscordConversationSendProvider((key) => r.fleet.sendDepsFor(key));
-    assert.equal((await send.sendToConversation(CHANNEL, { text: 'Hallo' }, { asChannelKey: `discord-app:${MIRA_APP}` })).outcome, 'delivered');
-    assert.equal((await send.sendToConversation(CHANNEL, { text: 'Standard' })).outcome, 'delivered');
+    const send = createDiscordChatSendProvider((key) => r.fleet.sendDepsFor(key));
+    assert.equal((await send.sendToChat(CHANNEL, { text: 'Hallo' }, { asChannelKey: `discord-app:${MIRA_APP}` })).outcome, 'delivered');
+    assert.equal((await send.sendToChat(CHANNEL, { text: 'Standard' })).outcome, 'delivered');
     assert.deepEqual(posted, [`${MIRA_APP}:Hallo`, 'default:Standard']);
-    const unknown = await send.sendToConversation(CHANNEL, { text: 'x' }, { asChannelKey: 'discord-app:999999999999999999' });
+    const unknown = await send.sendToChat(CHANNEL, { text: 'x' }, { asChannelKey: 'discord-app:999999999999999999' });
     assert.equal(unknown.outcome === 'unreachable' && unknown.code, 'not_permitted');
   });
 
@@ -219,7 +219,7 @@ describe('fleet', () => {
     const posted: string[] = [];
     const r = rig(mira, posted);
     await r.fleet.add(runtime(MIRA_APP, posted));
-    const send = createDiscordConversationSendProvider((key) => r.fleet.sendDepsFor(key));
+    const send = createDiscordChatSendProvider((key) => r.fleet.sendDepsFor(key));
     const message = '444444444444444444';
     const out = await send.react!(CHANNEL, message, 'acknowledge', { asChannelKey: `discord-app:${MIRA_APP}` });
     assert.deepEqual(out, { outcome: 'reacted' });
@@ -240,10 +240,10 @@ describe('fleet', () => {
 describe('an agent bot routes only to its own agent', () => {
   const turn: IncomingTurn = {
     channelId: 'de.byte5.channel.discord',
-    conversationId: CHANNEL,
+    chatId: CHANNEL,
     channelType: 'discord',
     channelKey: CHANNEL,
-    conversationType: 'group',
+    chatType: 'group',
     userRef: { kind: 'discord-user', id: 'u1', displayName: 'Uli' },
     text: 'hallo',
     metadata: { guildId: 'g1', messageId: 'm1', locale: 'de-DE' },
@@ -289,7 +289,7 @@ describe('an agent bot routes only to its own agent', () => {
     const history = new InMemorySpeakerHistoryStore();
     await history.record?.('discord:c', { kind: 'agent', agentId: 'b', slug: 'ben', displayName: 'Ben' } as never);
     const answer = { text: 'Antwort', speaker: MIRA };
-    const own = renderAnswer(answer, { conversationKey: 'discord:c', speakerHistory: history, nativeIdentity: true });
+    const own = renderAnswer(answer, { chatKey: 'discord:c', speakerHistory: history, nativeIdentity: true });
     assert.equal(own.content, 'Antwort');
   });
 });

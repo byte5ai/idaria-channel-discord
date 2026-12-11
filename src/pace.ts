@@ -113,14 +113,14 @@ export async function runPaced<T>(
 export class OwnPosts {
   readonly #lastAt = new Map<string, number>();
 
-  record(conversationId: string, at: number): void {
-    const previous = this.#lastAt.get(conversationId);
-    if (previous === undefined || at > previous) this.#lastAt.set(conversationId, at);
+  record(chatId: string, at: number): void {
+    const previous = this.#lastAt.get(chatId);
+    if (previous === undefined || at > previous) this.#lastAt.set(chatId, at);
   }
 
   /** Did the bot post into the chat at or after `sinceMs`? */
-  since(conversationId: string, sinceMs: number): boolean {
-    const at = this.#lastAt.get(conversationId);
+  since(chatId: string, sinceMs: number): boolean {
+    const at = this.#lastAt.get(chatId);
     return at !== undefined && at >= sinceMs;
   }
 }

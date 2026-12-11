@@ -11,7 +11,7 @@ import { describeErrorForLog, PLATFORM_ERROR_TEXT, platformErrorText, type Platf
 import { createDiscordReadinessProvider } from '../src/readiness.js';
 import { readRoster, type RosterMember } from '../src/roster.js';
 import {
-  createDiscordConversationSendProvider,
+  createDiscordChatSendProvider,
   createDiscordTargetedSendProvider,
   type SendProviderDeps,
 } from '../src/sendProviders.js';
@@ -73,8 +73,8 @@ describe('failure text (ADR 0406)', () => {
           { principalId: `user:discord-user:${USER}` },
           { text: 'x' },
         ),
-        await createDiscordConversationSendProvider(lookup).sendToConversation(CHANNEL, { text: 'x' }),
-        await createDiscordConversationSendProvider(lookup).react!(CHANNEL, USER, 'acknowledge', { asChannelKey: 'k' }),
+        await createDiscordChatSendProvider(lookup).sendToChat(CHANNEL, { text: 'x' }),
+        await createDiscordChatSendProvider(lookup).react!(CHANNEL, USER, 'acknowledge', { asChannelKey: 'k' }),
       ];
       for (const out of outcomes) {
         assert.equal(out.outcome, 'unreachable');

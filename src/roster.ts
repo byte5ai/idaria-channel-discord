@@ -1,9 +1,9 @@
 import type {
   ChannelUserRef,
-  ConversationParticipant,
-  ConversationRoster,
-  ConversationRosterProvider,
-  ConversationRosterRequest,
+  ChatRosterMember,
+  ChatRoster,
+  ChatRosterProvider,
+  ChatRosterRequest,
 } from '@idaria/channel-sdk';
 
 import { logPlatformError, platformErrorStatus, platformErrorText } from './platformErrorText.js';
@@ -66,7 +66,7 @@ export type RosterSource =
   /** `code` and `detail` are plugin-written (ADR-0406). */
   | { readonly type: 'unreadable'; readonly code: string; readonly detail: string };
 
-function participantOf(member: RosterMember): ConversationParticipant {
+function participantOf(member: RosterMember): ChatRosterMember {
   const userRef: ChannelUserRef = {
     kind: 'discord-user',
     id: member.id,
@@ -87,14 +87,14 @@ export async function readRoster(
   self: RosterMember,
   now: () => Date = () => new Date(),
   log?: (line: string) => void,
-): Promise<ConversationRoster> {
+): Promise<ChatRoster> {
   const selfParticipant = participantOf(self);
   const readAt = now().toISOString();
   const base = { self: selfParticipant, readAt };
 
   if (source.type === 'unreadable') {
     return {
-      conversationType: 'group',
+      chatType: 'group',
       participants: [],
       ...base,
       partial: true,
@@ -107,7 +107,7 @@ export async function readRoster(
   if (source.type === 'direct') {
     const members = source.recipient ? [source.recipient, self] : [self];
     return {
-      conversationType: 'direct',
+      chatType: 'direct',
       participants: dedupe(members).map(participantOf),
       ...base,
       partial: source.recipient === undefined,
@@ -120,7 +120,7 @@ export async function readRoster(
 
   if (!source.canListMembers) {
     return {
-      conversationType: 'group',
+      chatType: 'group',
       participants: [],
       ...base,
       partial: true,
@@ -137,7 +137,7 @@ export async function readRoster(
   } catch (err) {
     logPlatformError('member_list_failed', 'roster read failed', err, log);
     return {
-      conversationType: 'group',
+      chatType: 'group',
       participants: [],
       ...base,
       partial: true,
@@ -150,7 +150,7 @@ export async function readRoster(
   const listed = source.listedCount?.();
   if (listed !== undefined && listed < source.memberCount) {
     return {
-      conversationType: 'group',
+      chatType: 'group',
       participants: withSelf.map(participantOf),
       ...base,
       partial: true,
@@ -161,7 +161,7 @@ export async function readRoster(
   }
   if (source.memberCount > MAX_LISTED_MEMBERS) {
     return {
-      conversationType: 'group',
+      chatType: 'group',
       participants: withSelf.map(participantOf),
       ...base,
       partial: true,
@@ -171,7 +171,7 @@ export async function readRoster(
     };
   }
   return {
-    conversationType: 'group',
+    chatType: 'group',
     participants: withSelf.map(participantOf),
     ...base,
     partial: false,
@@ -181,7 +181,7 @@ export async function readRoster(
 
 export interface DiscordRosterProviderDeps {
   /** Describe a chat by its Discord channel id; `undefined` when the bot cannot see it. */
-  describe: (conversationId: string) => Promise<RosterSource | undefined>;
+  describe: (chatId: string) => Promise<RosterSource | undefined>;
   /** This bot, once connected. */
   self: () => RosterMember | undefined;
   /** The bot's routing key `discord-app:<appId>` (spec 2042 §5.3), once connected. */
@@ -192,10 +192,10 @@ export interface DiscordRosterProviderDeps {
   log?: (line: string) => void;
 }
 
-/** The {@link ConversationRosterProvider} of ONE bot: what that bot can see. */
-export class DiscordRosterProvider implements ConversationRosterProvider {
+/** The {@link ChatRosterProvider} of ONE bot: what that bot can see. */
+export class DiscordRosterProvider implements ChatRosterProvider {
   readonly channelType = DISCORD_CHANNEL_TYPE;
-  readonly #cache = new Map<string, { at: number; roster: ConversationRoster }>();
+  readonly #cache = new Map<string, { at: number; roster: ChatRoster }>();
   readonly #now: () => Date;
   readonly #ttlMs: number;
 
@@ -205,9 +205,9 @@ export class DiscordRosterProvider implements ConversationRosterProvider {
   }
 
   async getRoster(
-    conversationId: string,
-    opts?: ConversationRosterRequest,
-  ): Promise<ConversationRoster | undefined> {
+    chatId: string,
+    opts?: ChatRosterRequest,
+  ): Promise<ChatRoster | undefined> {
     const self = this.deps.self();
     if (!self) return undefined;
     // A roster is what ONE bot can see; a request on behalf of another
@@ -215,14 +215,14 @@ export class DiscordRosterProvider implements ConversationRosterProvider {
     if (opts?.asChannelKey !== undefined && !this.isOwnKey(opts.asChannelKey, self)) return undefined;
 
     const nowMs = this.#now().getTime();
-    const cached = this.#cache.get(conversationId);
+    const cached = this.#cache.get(chatId);
     if (cached && opts?.fresh !== true && nowMs - cached.at < this.#ttlMs) return cached.roster;
 
-    const source = await this.deps.describe(conversationId);
+    const source = await this.deps.describe(chatId);
     if (!source) return undefined;
     const roster = await readRoster(source, self, this.#now, this.deps.log);
     // Only a read that reached the platform is worth reusing.
-    if (roster.status !== 'unknown') this.#cache.set(conversationId, { at: nowMs, roster });
+    if (roster.status !== 'unknown') this.#cache.set(chatId, { at: nowMs, roster });
     return roster;
   }
 

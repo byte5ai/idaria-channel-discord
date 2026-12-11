@@ -79,7 +79,7 @@ function prepare(answer: SemanticAnswer, ctx: DeliveryContext): BaseMessageOptio
   let outgoing = answer;
   if (answer.speaker === undefined) {
     ctx.log('error', 'discord answer without speaker refused (kernel contract violation, INV-4)', {
-      conversation: ctx.conversationKey,
+      chat: ctx.chatKey,
     });
     outgoing = systemAnswer(UNATTRIBUTED_TEXT);
   }
@@ -150,7 +150,7 @@ export interface ProactivePost {
   /** Platform id of the first message, when Discord returned one. */
   readonly messageId?: string;
   /** The chat the message went into (the DM channel for a DM). */
-  readonly conversationId?: string;
+  readonly chatId?: string;
 }
 
 /**
@@ -174,7 +174,7 @@ export async function deliverProactive(
     const sent = (await target.send(payload)) as { id?: unknown; channelId?: unknown } | undefined;
     post ??= {
       ...(typeof sent?.id === 'string' ? { messageId: sent.id } : {}),
-      ...(typeof sent?.channelId === 'string' ? { conversationId: sent.channelId } : {}),
+      ...(typeof sent?.channelId === 'string' ? { chatId: sent.channelId } : {}),
     };
   }
   return post;

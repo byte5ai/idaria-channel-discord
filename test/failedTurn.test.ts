@@ -7,7 +7,7 @@ import { describe, it } from 'node:test';
 import { InMemorySpeakerHistoryStore, paceAckText, type PaceClock, type SemanticAnswer } from '@idaria/channel-sdk';
 import type { Interaction, Message } from 'discord.js';
 
-import { discordBotChannelKey } from '../src/conversationEvents.js';
+import { discordBotChannelKey } from '../src/chatEvents.js';
 import { DiscordConnection, type DiscordConnectionDeps } from '../src/discordConnection.js';
 import { manualClock, MIRA } from './helpers.js';
 
@@ -62,7 +62,7 @@ describe('a failing turn ends in a system notice (criterion 10)', () => {
     const logs: string[] = [];
     await receive(connection(async () => { throw new Error('model down'); }, undefined, logs), stubMessage(replies));
     assert.deepEqual(replies, [ERROR_TEXT]);
-    assert.ok(logs.some((m) => /error handling discord message/.test(m)), 'logged for the operator');
+    assert.ok(logs.some((m) => /error handling discord message/.test(m)), 'logged for the administrator');
   });
 
   it('after the acknowledgement the failure still reaches the person: ack, then the notice', async () => {

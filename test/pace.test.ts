@@ -131,7 +131,7 @@ describe('acknowledgement under the agent\'s name (spec 2042 §5.8)', () => {
     const sent: string[] = [];
     const message = { reply: async (p: { content: string }) => void sent.push(p.content), channel: {} };
     const post = acknowledgeAs(MIRA, (answer) =>
-      deliverToMessage(message as never, answer, { conversationKey: 'discord:c1', speakerHistory: history, log: () => undefined }),
+      deliverToMessage(message as never, answer, { chatKey: 'discord:c1', speakerHistory: history, log: () => undefined }),
     );
     await post(paceAckText('de'));
     assert.equal(sent[0], `Mira: ${paceAckText('de')}`);

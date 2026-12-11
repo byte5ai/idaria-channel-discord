@@ -52,11 +52,11 @@ describe('routines scope per turn', () => {
   it("files the chat and, on an agent's own bot, that bot", () => {
     const seen: unknown[] = [];
     const routines = { beginRoutineTurn: (info: unknown) => (seen.push(info), <T,>(fn: () => Promise<T>) => fn()) };
-    createDiscordRoutineTurn(routines as never, CHANNEL_ID, () => MIRA_KEY)({ userId: USER, conversationId: CHAN });
-    createDiscordRoutineTurn(routines as never, CHANNEL_ID, () => undefined)({ userId: USER, conversationId: CHAN });
+    createDiscordRoutineTurn(routines as never, CHANNEL_ID, () => MIRA_KEY)({ userId: USER, chatId: CHAN });
+    createDiscordRoutineTurn(routines as never, CHANNEL_ID, () => undefined)({ userId: USER, chatId: CHAN });
     assert.deepEqual(seen, [
-      { userId: USER, channel: 'discord', conductorBinding: false, conversationRef: { kind: 'channel', channelId: CHANNEL_ID, conversationId: CHAN, asChannelKey: MIRA_KEY } },
-      { userId: USER, channel: 'discord', conductorBinding: false, conversationRef: { kind: 'channel', channelId: CHANNEL_ID, conversationId: CHAN } },
+      { userId: USER, channel: 'discord', conductorBinding: false, chatRef: { kind: 'channel', channelId: CHANNEL_ID, chatId: CHAN, asChannelKey: MIRA_KEY } },
+      { userId: USER, channel: 'discord', conductorBinding: false, chatRef: { kind: 'channel', channelId: CHANNEL_ID, chatId: CHAN } },
     ]);
   });
 
@@ -66,10 +66,10 @@ describe('routines scope per turn', () => {
     const agent = { chat: async (input: { userId?: string }) => (events.push({ inside, userId: input.userId }), { text: 'ok', speaker: MIRA }) } as unknown as ChatAgent;
     const turn: IncomingTurn = {
       channelId: CHANNEL_ID,
-      conversationId: CHAN,
+      chatId: CHAN,
       channelType: 'discord',
       channelKey: CHAN,
-      conversationType: 'direct',
+      chatType: 'direct',
       userRef: { kind: 'discord-user', id: USER },
       text: 'erinnere mich',
     };
@@ -93,53 +93,65 @@ describe('routines scope per turn', () => {
       },
       turn,
     ).run();
-    assert.deepEqual(events, [{ userId: USER, conversationId: CHAN }, { inside: true, userId: USER }]);
+    assert.deepEqual(events, [{ userId: USER, chatId: CHAN }, { inside: true, userId: USER }]);
   });
 });
 
 describe('proactive send', () => {
   it("goes out through the agent's own bot, without a name line", async () => {
     const f = fleet();
-    await f.send({ kind: 'channel', conversationId: CHAN, asChannelKey: MIRA_KEY }, { text: 'Dein Bericht ist fertig.', speaker: MIRA });
-    await f.send({ kind: 'channel', conversationId: CHAN, asChannelKey: MIRA_KEY }, { text: 'Noch etwas.', speaker: PAUL });
+    await f.send({ kind: 'channel', chatId: CHAN, asChannelKey: MIRA_KEY }, { text: 'Dein Bericht ist fertig.', speaker: MIRA });
+    await f.send({ kind: 'channel', chatId: CHAN, asChannelKey: MIRA_KEY }, { text: 'Noch etwas.', speaker: PAUL });
     assert.deepEqual(f.mira.posted.map((p) => p.content), ['Dein Bericht ist fertig.', 'Noch etwas.']);
     assert.equal(f.shared.posted.length, 0);
   });
 
   it("goes out through the installation's bot, named like an answer when the speaker changes", async () => {
     const f = fleet();
-    await f.send({ kind: 'channel', conversationId: CHAN }, { text: 'Eins.', speaker: MIRA });
-    await f.send({ kind: 'channel', conversationId: CHAN }, { text: 'Zwei.', speaker: PAUL });
+    await f.send({ kind: 'channel', chatId: CHAN }, { text: 'Eins.', speaker: MIRA });
+    await f.send({ kind: 'channel', chatId: CHAN }, { text: 'Zwei.', speaker: PAUL });
     assert.equal(f.mira.posted.length, 0);
     assert.match(f.shared.posted[1]?.content ?? '', /Paul/);
   });
 
   it('a DM chat goes to the person', async () => {
     const f = fleet();
-    await f.send({ kind: 'channel', conversationId: `dm:${USER}`, asChannelKey: MIRA_KEY }, { text: 'Hallo.', speaker: MIRA });
+    await f.send({ kind: 'channel', chatId: `dm:${USER}`, asChannelKey: MIRA_KEY }, { text: 'Hallo.', speaker: MIRA });
     assert.equal(f.mira.posted[0]?.target, `dm:${USER}`);
   });
 
   it('a bot that does not run here, or a server off the allowlist, is an error', async () => {
     const f = fleet();
     await assert.rejects(
-      f.send({ kind: 'channel', conversationId: CHAN, asChannelKey: 'discord-app:999999999999999999' }, { text: 'x', speaker: MIRA }),
+      f.send({ kind: 'channel', chatId: CHAN, asChannelKey: 'discord-app:999999999999999999' }, { text: 'x', speaker: MIRA }),
       /no Discord bot/,
     );
     const closed = fleet(false);
-    await assert.rejects(closed.send({ kind: 'channel', conversationId: CHAN }, { text: 'x', speaker: MIRA }), /allowlist/);
+    await assert.rejects(closed.send({ kind: 'channel', chatId: CHAN }, { text: 'x', speaker: MIRA }), /allowlist/);
     assert.equal(f.shared.posted.length + f.mira.posted.length + closed.shared.posted.length, 0);
   });
 
   it('"nothing to report" is dropped', async () => {
     const f = fleet();
-    await f.send({ kind: 'channel', conversationId: CHAN, asChannelKey: MIRA_KEY }, { text: 'NO_REPLY', speaker: MIRA });
+    await f.send({ kind: 'channel', chatId: CHAN, asChannelKey: MIRA_KEY }, { text: 'NO_REPLY', speaker: MIRA });
     assert.equal(f.mira.posted.length, 0);
   });
 
   it('reads only Discord chats from a ref', () => {
-    assert.deepEqual(parseDeliveryRef({ conversationId: CHAN, asChannelKey: ' Discord-App:1 ' }), { conversationId: CHAN, asChannelKey: 'discord-app:1' });
-    assert.equal(parseDeliveryRef({ conversationId: 'chat-1' }), undefined);
+    assert.deepEqual(parseDeliveryRef({ chatId: CHAN, asChannelKey: ' Discord-App:1 ' }), { chatId: CHAN, asChannelKey: 'discord-app:1' });
+    assert.equal(parseDeliveryRef({ chatId: 'chat-1' }), undefined);
     assert.equal(parseDeliveryRef(null), undefined);
+  });
+
+  it('delivers to a reference the kernel migrated from `conversationId` to `chatId` (byte5ai/idaria#2978)', async () => {
+    // What plugin 0.6.0 stored: { kind, channelId, conversationId, asChannelKey }.
+    // The kernel's migration renamed the one key and left the rest alone.
+    const migrated = { kind: 'channel', channelId: CHANNEL_ID, chatId: CHAN, asChannelKey: MIRA_KEY };
+    assert.deepEqual(parseDeliveryRef(migrated), { chatId: CHAN, asChannelKey: MIRA_KEY });
+    const f = fleet();
+    await f.send(migrated, { text: 'Erinnerung.', speaker: MIRA });
+    assert.deepEqual(f.mira.posted, [{ target: CHAN, content: 'Erinnerung.' }]);
+    // A reference that was not migrated names no chat any more: nothing is guessed.
+    assert.equal(parseDeliveryRef({ kind: 'channel', channelId: CHANNEL_ID, conversationId: CHAN }), undefined);
   });
 });

@@ -15,7 +15,7 @@ import { DISCORD_CHANNEL_TYPE, renderAnswer } from '../src/renderer.js';
 import { agentAnswer, MIRA, PAUL } from './helpers.js';
 
 function ctx() {
-  return { conversationKey: 'discord:c1', speakerHistory: new InMemorySpeakerHistoryStore() };
+  return { chatKey: 'discord:c1', speakerHistory: new InMemorySpeakerHistoryStore() };
 }
 
 describe('plain-text rendering (criteria 29/30)', () => {
@@ -68,7 +68,7 @@ describe('plain-text rendering (criteria 29/30)', () => {
 
 describe('no undeclared decoration (criterion 31)', () => {
   const everything = agentAnswer(MIRA, 'Antwort.', {
-    verifier: { status: 'verified', claims: 3 },
+    factCheck: { status: 'verified', claims: 3 },
     followUps: [{ label: 'Weiter', prompt: 'weiter' }],
     disclaimer: 'Haftungsausschluss',
     agentsConsulted: [{ agentId: 'paul', toolName: 'query_paul', durationMs: 1 }],

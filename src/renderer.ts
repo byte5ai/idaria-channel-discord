@@ -42,8 +42,8 @@ export interface DiscordRenderResult {
 }
 
 export interface RenderContext {
-  /** Conversation key for the speaker history (name-line decision). */
-  conversationKey: string;
+  /** Chat key for the speaker history (name-line decision). */
+  chatKey: string;
   speakerHistory: SpeakerHistoryStore;
   /**
    * Spec 2042 §5.3 — the bot IS one agent (its own bot): Discord shows the
@@ -72,7 +72,7 @@ export interface RenderContext {
 export function renderAnswer(a: SemanticAnswer, ctx: RenderContext): DiscordRenderResult {
   const plain = renderPlainAnswer(a, {
     nativeIdentity: ctx.nativeIdentity === true,
-    conversationKey: ctx.conversationKey,
+    chatKey: ctx.chatKey,
     speakerHistory: ctx.speakerHistory,
   });
   const parts: string[] = [];

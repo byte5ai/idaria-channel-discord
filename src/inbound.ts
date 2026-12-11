@@ -68,10 +68,10 @@ export function buildIncomingTurn(channelId: string, msg: Message, text: string)
   const replyTo = replyTargetOf(msg);
   return {
     channelId,
-    conversationId: msg.channelId,
+    chatId: msg.channelId,
     channelType: DISCORD_CHANNEL_TYPE,
     channelKey: msg.channelId,
-    conversationType: dm ? 'direct' : 'group',
+    chatType: dm ? 'direct' : 'group',
     userRef: {
       kind: 'discord-user',
       id: msg.author.id,
@@ -110,15 +110,15 @@ export interface SlashInteractionLike {
  * like typed text).
  */
 export function buildSlashTurn(channelId: string, interaction: SlashInteractionLike, text: string): IncomingTurn {
-  const conversationId = interaction.channelId ?? `dm:${interaction.user.id}`;
+  const chatId = interaction.channelId ?? `dm:${interaction.user.id}`;
   const inGuild = interaction.guildId !== null;
   const locale = interaction.locale ?? interaction.guildLocale ?? undefined;
   return {
     channelId,
-    conversationId,
+    chatId,
     channelType: DISCORD_CHANNEL_TYPE,
-    channelKey: conversationId,
-    conversationType: inGuild ? 'group' : 'direct',
+    channelKey: chatId,
+    chatType: inGuild ? 'group' : 'direct',
     userRef: {
       kind: 'discord-user',
       id: interaction.user.id,

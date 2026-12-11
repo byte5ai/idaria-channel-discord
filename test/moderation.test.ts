@@ -2,26 +2,26 @@
 // §5.3, §6.4), on a simulated transport: delivery per chat (a
 // moderated channel hands over every message and starts no turn of its
 // own, elsewhere the mention rules stay), presence, and edits, deletions,
-// reactions and forwards as conversation events.
+// reactions and forwards as chat events.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
   InMemorySpeakerHistoryStore,
-  type ConversationMembershipEvent,
-  type ConversationMessageEvent,
+  type ChatMembershipEvent,
+  type ChatMessageEvent,
   type IncomingTurn,
 } from '@idaria/channel-sdk';
 import type { Message, MessageReaction, PartialMessage, User } from 'discord.js';
 
-import { buildCreatedEvent, discordBotChannelKey } from '../src/conversationEvents.js';
+import { buildCreatedEvent, discordBotChannelKey } from '../src/chatEvents.js';
 import { DiscordConnection, type DiscordConnectionDeps } from '../src/discordConnection.js';
-import { ConversationLifecycle } from '../src/lifecycleEvents.js';
+import { ChatLifecycle } from '../src/lifecycleEvents.js';
 import { MIRA } from './helpers.js';
 
 const BOT = '900000000000000001';
 const KEY = discordBotChannelKey(BOT);
-const FACILITATED = '700000000000000001';
+const MODERATED = '700000000000000001';
 const ELSEWHERE = '700000000000000002';
 
 interface StubOptions {
@@ -43,7 +43,7 @@ function stubMessage(o: StubOptions = {}): Message {
   const guild = o.guild ?? true;
   return {
     id: o.id ?? 'msg-1',
-    channelId: o.channelId ?? FACILITATED,
+    channelId: o.channelId ?? MODERATED,
     guildId: guild ? 'g1' : null,
     guild: guild ? { preferredLocale: 'de' } : null,
     channel: { type: guild ? 0 : 1, send: async () => undefined, sendTyping: async () => undefined },
@@ -64,7 +64,7 @@ function stubMessage(o: StubOptions = {}): Message {
 }
 
 function connection(over: Partial<DiscordConnectionDeps> = {}) {
-  const seen = { events: [] as ConversationMessageEvent[], membership: [] as ConversationMembershipEvent[], turns: 0 };
+  const seen = { events: [] as ChatMessageEvent[], membership: [] as ChatMembershipEvent[], turns: 0 };
   const conn = new DiscordConnection({
     channelId: 'de.byte5.channel.discord',
     token: 'x',
@@ -76,10 +76,10 @@ function connection(over: Partial<DiscordConnectionDeps> = {}) {
     enableSlashCommand: false,
     speakerHistory: new InMemorySpeakerHistoryStore(),
     planTurn: () => ({ speaker: MIRA, run: async () => (seen.turns += 1, { text: 'ok', speaker: MIRA }) }),
-    emitConversationMessage: (e) => void seen.events.push(e),
-    emitConversationEvent: (e) => void seen.membership.push(e),
-    conversationDelivery: (conversationId, channelKey) =>
-      conversationId === FACILITATED && channelKey === KEY ? 'all' : 'none',
+    emitChatMessage: (e) => void seen.events.push(e),
+    emitChatEvent: (e) => void seen.membership.push(e),
+    chatDelivery: (chatId, channelKey) =>
+      chatId === MODERATED && channelKey === KEY ? 'all' : 'none',
     ...over,
   });
   const internals = conn as unknown as Record<string, unknown> & { client: Record<string, unknown> };
@@ -98,7 +98,7 @@ describe('delivery per chat', () => {
       ['m1', false],
       ['m2', true],
     ]);
-    assert.equal(seen.turns, 0, 'the facilitation drives every turn here');
+    assert.equal(seen.turns, 0, 'the moderation drives every turn here');
   });
 
   it('in a channel that is not moderated the mention rules stay: a mention runs its turn, other talk does not', async () => {
@@ -110,17 +110,17 @@ describe('delivery per chat', () => {
   });
 
   it('addressed mode (a moderation following up) keeps the ordinary mention turn', async () => {
-    const { seen, receive } = connection({ conversationDelivery: () => 'addressed' });
+    const { seen, receive } = connection({ chatDelivery: () => 'addressed' });
     await receive(stubMessage({ mentionsBot: true }));
     assert.equal(seen.turns, 1);
   });
 
   it('a direct message is never swallowed by a subscription; a failing lookup counts as none', async () => {
-    const dm = connection({ conversationDelivery: () => 'all' });
-    await dm.receive(stubMessage({ guild: false, channelId: FACILITATED }));
+    const dm = connection({ chatDelivery: () => 'all' });
+    await dm.receive(stubMessage({ guild: false, channelId: MODERATED }));
     assert.equal(dm.seen.turns, 1);
     const broken = connection({
-      conversationDelivery: () => {
+      chatDelivery: () => {
         throw new Error('cache gone');
       },
     });
@@ -130,7 +130,7 @@ describe('delivery per chat', () => {
 
   it('another bot of the installation in the same channel keeps its own mention gate', async () => {
     const { seen, receive } = connection({
-      conversationDelivery: (_c, channelKey) => (channelKey === 'discord-app:someone-else' ? 'all' : 'none'),
+      chatDelivery: (_c, channelKey) => (channelKey === 'discord-app:someone-else' ? 'all' : 'none'),
     });
     await receive(stubMessage({ mentionsBot: true }));
     assert.equal(seen.turns, 1);
@@ -163,12 +163,12 @@ describe('bots and webhooks with Ignore bots off', () => {
     await receive(stubMessage({ channelId: ELSEWHERE, authorId: 'b-other', authorBot: true, mentionsBot: true }));
     await receive(stubMessage({ channelId: ELSEWHERE, id: 'w2', mentionsBot: true, ...WEBHOOK }));
     assert.equal(seen.turns, 2);
-    assert.deepEqual(seen.events, [], 'no conversation record of a non-person');
+    assert.deepEqual(seen.events, [], 'no chat record of a non-person');
   });
 
   it('no event is built for a bot\'s or a webhook\'s message, edit, deletion or reaction', async () => {
-    const events: ConversationMessageEvent[] = [];
-    const l = new ConversationLifecycle({
+    const events: ChatMessageEvent[] = [];
+    const l = new ChatLifecycle({
       channelId: 'c',
       botKey: () => KEY,
       botUserId: () => BOT,
@@ -205,8 +205,8 @@ describe('presence', () => {
     await receive(stubMessage({ id: 'm1' }));
     await receive(stubMessage({ id: 'm2' }));
     await receive(stubMessage({ guild: false, channelId: 'dm-1' }));
-    assert.deepEqual(seen.membership.map((e) => [e.kind, e.conversationId, e.channelType, e.conversationType]), [
-      ['bot_present', FACILITATED, 'discord', 'group'],
+    assert.deepEqual(seen.membership.map((e) => [e.kind, e.chatId, e.channelType, e.chatType]), [
+      ['bot_present', MODERATED, 'discord', 'group'],
     ]);
     assert.deepEqual(seen.membership[0]?.members, [{ kind: 'discord-user', id: BOT, displayName: 'Mira' }]);
     assert.equal(seen.membership[0]?.kind === 'bot_present' ? seen.membership[0].addedBy?.id : undefined, 'u1');
@@ -231,9 +231,9 @@ describe('a forwarded message', () => {
 
 describe('edits, deletions and reactions', () => {
   function lifecycle(hears = true) {
-    const events: ConversationMessageEvent[] = [];
+    const events: ChatMessageEvent[] = [];
     const logs: string[] = [];
-    const l = new ConversationLifecycle({
+    const l = new ChatLifecycle({
       channelId: 'de.byte5.channel.discord',
       botKey: () => KEY,
       botUserId: () => BOT,
@@ -293,7 +293,7 @@ describe('edits, deletions and reactions', () => {
   });
 
   it('without the kernel registry nothing is emitted', async () => {
-    const l = new ConversationLifecycle({
+    const l = new ChatLifecycle({
       channelId: 'c',
       botKey: () => KEY,
       botUserId: () => BOT,

@@ -17,10 +17,10 @@ function fakeAgent(answer: SemanticAnswer = { text: 'ok', speaker: MIRA }) {
 function turn(text: string, over: Partial<IncomingTurn> = {}): IncomingTurn {
   return {
     channelId: 'de.byte5.channel.discord',
-    conversationId: 'chan-1',
+    chatId: 'chan-1',
     channelType: 'discord',
     channelKey: 'chan-1',
-    conversationType: 'group',
+    chatType: 'group',
     userRef: { kind: 'discord-user', id: 'u1', displayName: 'Uli' },
     text,
     metadata: { guildId: 'g1', messageId: 'm1', locale: 'de-DE' },
@@ -157,12 +157,12 @@ describe('routing (S1 contract)', () => {
     const resolver = resolverOf(() => ({ decision: 'reject', chatAgent: fakeAgent().agent }));
     await runTurn(
       deps({ channelResolver: resolver.service }, fakeAgent().agent),
-      turn('hallo', { conversationId: 'thread-9', channelKey: 'thread-9', metadata: { guildId: 'g1', messageId: 'm2' } }),
+      turn('hallo', { chatId: 'thread-9', channelKey: 'thread-9', metadata: { guildId: 'g1', messageId: 'm2' } }),
     );
     assert.deepEqual(resolver.seen.map((c) => c.key), ['thread-9']);
   });
 
-  it('with nothing bound, /agent is answered by the conversation key\'s ChatAgent', async () => {
+  it('with nothing bound, /agent is answered by the chat key\'s ChatAgent', async () => {
     const channelAgent = recordingAgent({ text: 'gewählt', speaker: SYSTEM });
     const resolver = resolverOf(() => ({ decision: 'reject', chatAgent: channelAgent.agent }));
     await runTurn(deps({ channelResolver: resolver.service }, fakeAgent().agent), turn('/agent Mira'));
@@ -225,15 +225,15 @@ describe('principal form (spec 2042 §5.3)', () => {
 });
 
 describe('hand-over to the kernel', () => {
-  it('states conversation type, sender and platform ids in the turn origin', async () => {
+  it('states chat type, sender and platform ids in the turn origin', async () => {
     const { agent, inputs } = fakeAgent();
     await runTurn(deps({}, agent), turn('hallo'));
     const input = inputs[0]!;
     assert.equal(input.sessionScope, 'discord:chan-1');
     assert.equal(input.userId, 'u1');
     assert.equal(input.origin?.channelType, 'discord');
-    assert.equal(input.origin?.conversationType, 'group');
-    assert.equal(input.origin?.channelConversationId, 'chan-1');
+    assert.equal(input.origin?.chatType, 'group');
+    assert.equal(input.origin?.channelChatId, 'chan-1');
     assert.equal(input.origin?.messageId, 'm1');
     assert.deepEqual(input.origin?.principal, { kind: 'user', userId: 'discord-user:u1' });
   });
@@ -242,7 +242,7 @@ describe('hand-over to the kernel', () => {
     const { agent, inputs } = fakeAgent();
     await runTurn(
       deps({}, agent),
-      turn('erledigt', { conversationType: 'direct', metadata: { messageId: 'm2', replyToMessageId: '800000000000000009' } }),
+      turn('erledigt', { chatType: 'direct', metadata: { messageId: 'm2', replyToMessageId: '800000000000000009' } }),
     );
     const origin = inputs[0]?.origin as { replyToMessageId?: string; messageId?: string } | undefined;
     assert.equal(origin?.replyToMessageId, '800000000000000009');
@@ -252,7 +252,7 @@ describe('hand-over to the kernel', () => {
   it('names no reply target on a group turn, nor on a DM that replies to nothing', async () => {
     const { agent, inputs } = fakeAgent();
     await runTurn(deps({}, agent), turn('hallo', { metadata: { messageId: 'm1', replyToMessageId: 'm0' } }));
-    await runTurn(deps({}, agent), turn('hallo', { conversationType: 'direct', metadata: { messageId: 'm3' } }));
+    await runTurn(deps({}, agent), turn('hallo', { chatType: 'direct', metadata: { messageId: 'm3' } }));
     assert.deepEqual(inputs.map((i) => 'replyToMessageId' in (i.origin ?? {})), [false, false]);
   });
 

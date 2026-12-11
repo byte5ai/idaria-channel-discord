@@ -7,7 +7,7 @@ import { describe, it } from 'node:test';
 import { InMemorySpeakerHistoryStore, type TargetedMessage } from '@idaria/channel-sdk';
 
 import {
-  createDiscordConversationSendProvider,
+  createDiscordChatSendProvider,
   createDiscordTargetedSendProvider,
   discordUserIdOf,
   ownReactionRoute,
@@ -70,12 +70,12 @@ describe('capabilities', () => {
     assert.deepEqual({ ...targeted.supports }, { asChannelKey: true });
   });
 
-  it('the conversation provider also declares reactions, and implements them', () => {
+  it('the chat provider also declares reactions, and implements them', () => {
     const { deps } = setup();
-    const conversation = createDiscordConversationSendProvider(deps);
-    assert.equal(conversation.channelType, 'discord');
-    assert.deepEqual({ ...conversation.supports }, { asChannelKey: true, reactions: true });
-    assert.equal(typeof conversation.react, 'function');
+    const chat = createDiscordChatSendProvider(deps);
+    assert.equal(chat.channelType, 'discord');
+    assert.deepEqual({ ...chat.supports }, { asChannelKey: true, reactions: true });
+    assert.equal(typeof chat.react, 'function');
   });
 });
 
@@ -83,7 +83,7 @@ describe('targeted send (a DM to one person)', () => {
   it('posts the text as a system message and reports the message and the DM channel', async () => {
     const { deps, posted } = setup();
     const out = await createDiscordTargetedSendProvider(deps).sendToUser({ principalId: `discord-user:${USER}` }, text('Erinnerung'));
-    assert.deepEqual(out, { outcome: 'delivered', messageId: 'm-1', conversationId: `c-dm:${USER}` });
+    assert.deepEqual(out, { outcome: 'delivered', messageId: 'm-1', chatId: `c-dm:${USER}` });
     assert.deepEqual(posted, [{ target: `dm:${USER}`, content: 'Erinnerung' }]);
   });
 
@@ -148,29 +148,29 @@ describe('targeted send (a DM to one person)', () => {
   });
 });
 
-describe('conversation send (a post into a channel)', () => {
+describe('chat send (a post into a channel)', () => {
   it('posts into the channel and reports the message', async () => {
     const { deps, posted } = setup();
-    const out = await createDiscordConversationSendProvider(deps).sendToConversation(CHANNEL, text('Hinweis'));
-    assert.deepEqual(out, { outcome: 'delivered', messageId: 'm-1', conversationId: `c-${CHANNEL}` });
+    const out = await createDiscordChatSendProvider(deps).sendToChat(CHANNEL, text('Hinweis'));
+    assert.deepEqual(out, { outcome: 'delivered', messageId: 'm-1', chatId: `c-${CHANNEL}` });
     assert.deepEqual(posted, [{ target: CHANNEL, content: 'Hinweis' }]);
   });
 
   it('refuses an unknown identity, a poll, a card and a non-channel id', async () => {
     const { deps, posted } = setup();
-    const provider = createDiscordConversationSendProvider(deps);
-    const identity = await provider.sendToConversation(CHANNEL, text('x'), { asChannelKey: 'discord:agent-mira' });
+    const provider = createDiscordChatSendProvider(deps);
+    const identity = await provider.sendToChat(CHANNEL, text('x'), { asChannelKey: 'discord:agent-mira' });
     assert.equal(identity.outcome === 'unreachable' && identity.code, 'not_permitted');
-    const poll = await provider.sendToConversation(CHANNEL, { text: 'x', poll: { pollId: 'p', question: 'q', options: [] } });
+    const poll = await provider.sendToChat(CHANNEL, { text: 'x', poll: { pollId: 'p', question: 'q', options: [] } });
     assert.equal(poll.outcome === 'unreachable' && poll.code, 'channel_error');
-    const bad = await provider.sendToConversation('session-scope', text('x'));
+    const bad = await provider.sendToChat('session-scope', text('x'));
     assert.equal(bad.outcome === 'unreachable' && bad.code, 'no_binding');
     assert.deepEqual(posted, []);
   });
 
   it('does not post into a server that is not on the allowlist', async () => {
     const { deps, posted } = setup({ isAllowed: () => false });
-    const out = await createDiscordConversationSendProvider(deps).sendToConversation(CHANNEL, text('x'));
+    const out = await createDiscordChatSendProvider(deps).sendToChat(CHANNEL, text('x'));
     assert.equal(out.outcome === 'unreachable' && out.code, 'not_permitted');
     assert.deepEqual(posted, []);
   });
@@ -179,7 +179,7 @@ describe('conversation send (a post into a channel)', () => {
     const cases: [number, string][] = [[10003, 'no_binding'], [50001, 'not_permitted'], [50013, 'not_permitted']];
     for (const [code, expected] of cases) {
       const { deps } = setup({}, { channel: apiError(code) });
-      const out = await createDiscordConversationSendProvider(deps).sendToConversation(CHANNEL, text('x'));
+      const out = await createDiscordChatSendProvider(deps).sendToChat(CHANNEL, text('x'));
       assert.equal(out.outcome === 'unreachable' && out.code, expected);
     }
   });
@@ -196,7 +196,7 @@ describe('reaction (a thumbs-up on a message, spec 2043 §5.14)', () => {
 
   it('PUTs a thumbs-up on the message (channel id + message id as the inbound event stated them)', async () => {
     const { deps, reactions, posted } = setup();
-    const out = await createDiscordConversationSendProvider(deps).react!(CHANNEL, MESSAGE, 'acknowledge', as);
+    const out = await createDiscordChatSendProvider(deps).react!(CHANNEL, MESSAGE, 'acknowledge', as);
     assert.deepEqual(out, { outcome: 'reacted' });
     assert.deepEqual(reactions, [THUMBS_UP_ROUTE]);
     assert.deepEqual(posted, [], 'a reaction posts no message');
@@ -204,7 +204,7 @@ describe('reaction (a thumbs-up on a message, spec 2043 §5.14)', () => {
 
   it('accepts the identity key in any case, like a send', async () => {
     const { deps, reactions } = setup();
-    const out = await createDiscordConversationSendProvider(deps).react!(CHANNEL, MESSAGE, 'acknowledge', {
+    const out = await createDiscordChatSendProvider(deps).react!(CHANNEL, MESSAGE, 'acknowledge', {
       asChannelKey: OWN_KEY.toUpperCase(),
     });
     assert.deepEqual(out, { outcome: 'reacted' });
@@ -213,7 +213,7 @@ describe('reaction (a thumbs-up on a message, spec 2043 §5.14)', () => {
 
   it('refuses an unknown or missing identity, never reacts through another bot', async () => {
     const { deps, reactions } = setup();
-    const provider = createDiscordConversationSendProvider(deps);
+    const provider = createDiscordChatSendProvider(deps);
     for (const asChannelKey of ['discord:agent-mira', 'discord-app:999999999999999999', '', '  ']) {
       const out = await provider.react!(CHANNEL, MESSAGE, 'acknowledge', { asChannelKey });
       assert.equal(out.outcome === 'unreachable' && out.code, 'not_permitted', asChannelKey);
@@ -225,7 +225,7 @@ describe('reaction (a thumbs-up on a message, spec 2043 §5.14)', () => {
 
   it('refuses ids that are not Discord ids and an unknown reaction', async () => {
     const { deps, reactions } = setup();
-    const provider = createDiscordConversationSendProvider(deps);
+    const provider = createDiscordChatSendProvider(deps);
     const badChannel = await provider.react!('session-scope', MESSAGE, 'acknowledge', as);
     assert.equal(badChannel.outcome === 'unreachable' && badChannel.code, 'no_binding');
     const badMessage = await provider.react!(CHANNEL, '1700000000.0001', 'acknowledge', as);
@@ -237,7 +237,7 @@ describe('reaction (a thumbs-up on a message, spec 2043 §5.14)', () => {
 
   it('does not react in a server that is not on the allowlist', async () => {
     const { deps, reactions } = setup({ isAllowed: () => false });
-    const out = await createDiscordConversationSendProvider(deps).react!(CHANNEL, MESSAGE, 'acknowledge', as);
+    const out = await createDiscordChatSendProvider(deps).react!(CHANNEL, MESSAGE, 'acknowledge', as);
     assert.equal(out.outcome === 'unreachable' && out.code, 'not_permitted');
     assert.deepEqual(reactions, []);
   });
@@ -259,7 +259,7 @@ describe('reaction (a thumbs-up on a message, spec 2043 §5.14)', () => {
     ];
     for (const [err, expected, reference] of cases) {
       const { deps } = setup({}, { react: err });
-      const out = await createDiscordConversationSendProvider(deps).react!(CHANNEL, MESSAGE, 'acknowledge', as);
+      const out = await createDiscordChatSendProvider(deps).react!(CHANNEL, MESSAGE, 'acknowledge', as);
       assert.equal(out.outcome === 'unreachable' && out.code, expected, reference);
       const message = out.outcome === 'unreachable' ? out.message : '';
       assert.ok(message.endsWith(reference), message);
@@ -269,7 +269,7 @@ describe('reaction (a thumbs-up on a message, spec 2043 §5.14)', () => {
 
   it('an unknown channel on the lookup is no_binding, nothing is set', async () => {
     const { deps, reactions } = setup({}, { channel: apiError(10003) });
-    const out = await createDiscordConversationSendProvider(deps).react!(CHANNEL, MESSAGE, 'acknowledge', as);
+    const out = await createDiscordChatSendProvider(deps).react!(CHANNEL, MESSAGE, 'acknowledge', as);
     assert.equal(out.outcome === 'unreachable' && out.code, 'no_binding');
     assert.deepEqual(reactions, []);
   });

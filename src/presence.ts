@@ -1,4 +1,4 @@
-import type { ChannelUserRef, ConversationMembershipEvent } from '@idaria/channel-sdk';
+import type { ChannelUserRef, ChatMembershipEvent } from '@idaria/channel-sdk';
 
 import { DISCORD_CHANNEL_TYPE } from './renderer.js';
 
@@ -22,13 +22,13 @@ import { DISCORD_CHANNEL_TYPE } from './renderer.js';
 
 export const BOT_PRESENT_REEMIT_MS = 12 * 60 * 60 * 1000;
 /** Chats remembered per bot; the oldest is forgotten first. */
-export const MAX_TRACKED_CONVERSATIONS = 2_000;
+export const MAX_TRACKED_CHATS = 2_000;
 
 export interface PresenceDeps {
   /** The emitting channel plugin's catalog id. */
   readonly channelId: string;
-  /** `core.emitConversationEvent`; absent on an older kernel. */
-  readonly emit?: (event: ConversationMembershipEvent) => void;
+  /** `core.emitChatEvent`; absent on an older kernel. */
+  readonly emit?: (event: ChatMembershipEvent) => void;
   readonly log: (level: 'warn', message: string, context?: Record<string, unknown>) => void;
   readonly now?: () => number;
 }
@@ -52,17 +52,17 @@ export class BotPresence {
    * `bot_present` (with the message's author as `addedBy`, best effort) unless
    * it was emitted for this chat within the re-emit interval.
    */
-  observe(conversationId: string, guildId: string, self: ChannelUserRef, author: ChannelUserRef | undefined, occurredAt: string): void {
+  observe(chatId: string, guildId: string, self: ChannelUserRef, author: ChannelUserRef | undefined, occurredAt: string): void {
     const now = this.#now();
-    const previous = this.#observed.get(conversationId);
+    const previous = this.#observed.get(chatId);
     if (previous && now - previous.emittedAt < BOT_PRESENT_REEMIT_MS) return;
-    this.#remember(conversationId, { guildId, emittedAt: now });
+    this.#remember(chatId, { guildId, emittedAt: now });
     this.#emit({
       kind: 'bot_present',
       channelId: this.deps.channelId,
       channelType: DISCORD_CHANNEL_TYPE,
-      conversationId,
-      conversationType: 'group',
+      chatId,
+      chatType: 'group',
       members: [self],
       ...(author ? { addedBy: author } : {}),
       occurredAt,
@@ -70,7 +70,7 @@ export class BotPresence {
   }
 
   /** The chats of a server this bot was observed in. */
-  conversationsIn(guildId: string): readonly string[] {
+  chatsIn(guildId: string): readonly string[] {
     return [...this.#observed.entries()].filter(([, o]) => o.guildId === guildId).map(([id]) => id);
   }
 
@@ -84,17 +84,17 @@ export class BotPresence {
     member: ChannelUserRef,
     change: 'added' | 'removed',
     occurredAt: string,
-    visibleTo: (conversationId: string) => boolean = () => true,
+    visibleTo: (chatId: string) => boolean = () => true,
   ): number {
     let emitted = 0;
-    for (const conversationId of this.conversationsIn(guildId)) {
-      if (!visibleTo(conversationId)) continue;
+    for (const chatId of this.chatsIn(guildId)) {
+      if (!visibleTo(chatId)) continue;
       this.#emit({
         kind: change === 'added' ? 'members_added' : 'members_removed',
         channelId: this.deps.channelId,
         channelType: DISCORD_CHANNEL_TYPE,
-        conversationId,
-        conversationType: 'group',
+        chatId,
+        chatType: 'group',
         members: [member],
         occurredAt,
       });
@@ -103,17 +103,17 @@ export class BotPresence {
     return emitted;
   }
 
-  #remember(conversationId: string, observed: Observed): void {
-    this.#observed.delete(conversationId);
-    this.#observed.set(conversationId, observed);
-    if (this.#observed.size > MAX_TRACKED_CONVERSATIONS) {
+  #remember(chatId: string, observed: Observed): void {
+    this.#observed.delete(chatId);
+    this.#observed.set(chatId, observed);
+    if (this.#observed.size > MAX_TRACKED_CHATS) {
       const oldest = this.#observed.keys().next().value;
       if (oldest !== undefined) this.#observed.delete(oldest);
     }
   }
 
   /** Fire-and-forget: a failing kernel never breaks the message that carried it. */
-  #emit(event: ConversationMembershipEvent): void {
+  #emit(event: ChatMembershipEvent): void {
     if (!this.deps.emit) return;
     try {
       this.deps.emit(event);

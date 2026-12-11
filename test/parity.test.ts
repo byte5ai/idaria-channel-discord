@@ -23,10 +23,10 @@ const SYSTEM = { kind: 'system' } as const;
 function typed(text: string): IncomingTurn {
   return {
     channelId: 'de.byte5.channel.discord',
-    conversationId: 'chan-1',
+    chatId: 'chan-1',
     channelType: 'discord',
     channelKey: 'chan-1',
-    conversationType: 'group',
+    chatType: 'group',
     userRef: { kind: 'discord-user', id: 'u1', displayName: 'Uli' },
     text,
     metadata: { guildId: 'g1', messageId: 'm1' },
@@ -58,7 +58,7 @@ async function say(deps: TurnDeps, text: string): Promise<string> {
   const answer = await planTurn(deps, typed(text)).run();
   assert.ok(answer, 'an answer');
   return renderAnswer(answer, {
-    conversationKey: 'discord:chan-1',
+    chatKey: 'discord:chan-1',
     speakerHistory: new InMemorySpeakerHistoryStore(),
   }).content;
 }

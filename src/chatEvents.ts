@@ -1,12 +1,12 @@
 import { MessageReferenceType, type Message } from 'discord.js';
 
-import type { ChannelUserRef, ConversationMessageEvent } from '@idaria/channel-sdk';
+import type { ChannelUserRef, ChatMessageEvent } from '@idaria/channel-sdk';
 
 import { isDirectMessage, isHumanAuthored, mentionsBot, replyTargetOf } from './inbound.js';
 import { DISCORD_CHANNEL_TYPE } from './renderer.js';
 
 /**
- * Inbound messages as conversation events (#2043, #2086): every human message
+ * Inbound messages as chat events (#2043, #2086): every human message
  * the bot can read is told to the kernel, which stores it only for a
  * subscription of the receiving identity and drops it otherwise. The kernel
  * turns a typed reply to a question it posted as numbered text into a typed
@@ -37,7 +37,7 @@ export function isAddressedToBot(message: Message, botUserId: string): boolean {
  * contribution, whatever *Ignore bots* says (the contract carries human
  * messages only and has no bot marker).
  *
- * `conversationId` is the channel id, in a thread the thread's own id: the
+ * `chatId` is the channel id, in a thread the thread's own id: the
  * same key the agent selection and bindings use. `text` has the bot's own
  * mention stripped, as in a turn.
  */
@@ -47,7 +47,7 @@ export function buildCreatedEvent(
   botUserId: string,
   message: Message,
   text: string | undefined,
-): ConversationMessageEvent | undefined {
+): ChatMessageEvent | undefined {
   if (!text || !isHumanAuthored(message)) return undefined;
   return {
     ...messageEventBase(channelId, botKey, message, message.author),
@@ -65,8 +65,8 @@ export function discordAuthor(user: { id: string; username?: string | null; glob
 }
 
 type EventBase = Pick<
-  ConversationMessageEvent,
-  'channelId' | 'channelType' | 'conversationId' | 'conversationType' | 'receivedByChannelKey' | 'messageId' | 'author'
+  ChatMessageEvent,
+  'channelId' | 'channelType' | 'chatId' | 'chatType' | 'receivedByChannelKey' | 'messageId' | 'author'
 >;
 
 function messageEventBase(
@@ -78,8 +78,8 @@ function messageEventBase(
   return {
     channelId,
     channelType: DISCORD_CHANNEL_TYPE,
-    conversationId: message.channelId,
-    conversationType: isDirectMessage(message as Message) ? 'direct' : 'group',
+    chatId: message.channelId,
+    chatType: isDirectMessage(message as Message) ? 'direct' : 'group',
     receivedByChannelKey: botKey,
     messageId: message.id,
     author: discordAuthor(author),
@@ -95,7 +95,7 @@ function messageBody(
   botUserId: string,
   message: Message,
   text: string,
-): Pick<ConversationMessageEvent, 'text' | 'replyToMessageId' | 'forwarded' | 'addressedToBot'> {
+): Pick<ChatMessageEvent, 'text' | 'replyToMessageId' | 'forwarded' | 'addressedToBot'> {
   const forwarded = message.reference?.type === MessageReferenceType.Forward;
   const replyTo = replyTargetOf(message);
   return {
@@ -120,7 +120,7 @@ export function buildEditedEvent(
   message: Message,
   text: string | undefined,
   revision: number,
-): ConversationMessageEvent | undefined {
+): ChatMessageEvent | undefined {
   if (!text || message.editedTimestamp === null || !isHumanAuthored(message)) return undefined;
   return {
     ...messageEventBase(channelId, botKey, message, message.author),
@@ -147,7 +147,7 @@ export function buildDeletedEvent(
   },
   revision: number,
   now: Date,
-): ConversationMessageEvent | undefined {
+): ChatMessageEvent | undefined {
   if (!message.author || !isHumanAuthored(message)) return undefined;
   return {
     ...messageEventBase(channelId, botKey, message, message.author),
@@ -169,7 +169,7 @@ export function buildReactionEvent(
   emoji: { name: string | null; id: string | null },
   removed: boolean,
   now: Date,
-): ConversationMessageEvent | undefined {
+): ChatMessageEvent | undefined {
   const name = emoji.name ?? emoji.id;
   if (!name || user.bot === true) return undefined;
   return {

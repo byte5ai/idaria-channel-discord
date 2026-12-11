@@ -35,7 +35,7 @@ import type { DiscordRoutineTurn } from './routines.js';
 
 export interface TurnDeps {
   /**
-   * The full routing result for a conversation key (the SDK's
+   * The full routing result for a chat key (the SDK's
    * `resolveChannelRoute`): decision, the ChatAgent (also on a reject), notice
    * and speaker. `undefined` only on a host without a channel resolver.
    */
@@ -70,7 +70,7 @@ export interface TurnDeps {
    * the turn context) = group turns carry no audience, as before.
    */
   audience?: {
-    participants: (conversationId: string) => ChatParticipantsProvider;
+    participants: (chatId: string) => ChatParticipantsProvider;
     runWith: <T>(participants: ChatParticipantsProvider, fn: () => Promise<T>) => Promise<T>;
   };
 }
@@ -110,7 +110,7 @@ export function localeOf(turn: IncomingTurn): 'de' | 'en' | undefined {
 }
 
 /**
- * Where the turn came from, for the kernel (conversation type for the audience
+ * Where the turn came from, for the kernel (chat type for the audience
  * floor, the sender, the platform ids). Discord is not a context-memory channel
  * (`CONTEXT_MEMORY_CHANNEL_TYPES`), so the memory axes stay as before.
  */
@@ -118,13 +118,13 @@ function originOf(turn: IncomingTurn, sessionScope: string, principal: string): 
   const typedPrincipal = parsePrincipal(principal);
   const metadata = turn.metadata as { messageId?: unknown; replyToMessageId?: unknown } | undefined;
   const messageId = metadata?.messageId;
-  const replyTo = turn.conversationType === 'direct' ? metadata?.replyToMessageId : undefined;
+  const replyTo = turn.chatType === 'direct' ? metadata?.replyToMessageId : undefined;
   return {
     channelType: DISCORD_CHANNEL_TYPE,
     scope: parseSessionScope(sessionScope),
     ...(typedPrincipal ? { principal: typedPrincipal } : {}),
-    ...(turn.conversationType ? { conversationType: turn.conversationType } : {}),
-    channelConversationId: turn.conversationId,
+    ...(turn.chatType ? { chatType: turn.chatType } : {}),
+    channelChatId: turn.chatId,
     ...(typeof messageId === 'string' ? { messageId } : {}),
     ...(typeof replyTo === 'string' ? { replyToMessageId: replyTo } : {}),
     speaker: {
@@ -154,7 +154,7 @@ type Route =
   | { readonly kind: 'notice'; readonly answer: SemanticAnswer };
 
 /**
- * Resolve the agent for a turn, under the NARROWEST conversation key: the
+ * Resolve the agent for a turn, under the NARROWEST chat key: the
  * Discord channel id, which for a thread is the thread's own id (S1: the
  * agent selection hangs on the `channelKey` of this call plus the principal,
  * and a binding lies under the same key). There is no second probe for the
@@ -171,7 +171,7 @@ export function resolveRoute(deps: TurnDeps, turn: IncomingTurn): Route {
   const ownBotKey = deps.ownBotKey ? deps.ownBotKey() ?? '' : undefined;
   let result: ChannelResolveResult | undefined;
   try {
-    result = deps.route(ownBotKey ?? turn.conversationId, context);
+    result = deps.route(ownBotKey ?? turn.chatId, context);
   } catch (err) {
     deps.log('error', 'discord agent resolution failed', { error: (err as Error).message });
     return { kind: 'notice', answer: systemAnswer(ROUTING_FAILED_TEXT) };
@@ -234,9 +234,9 @@ export function planTurn(deps: TurnDeps, turn: IncomingTurn): PlannedTurn {
   return {
     ...(route.speaker ? { speaker: route.speaker } : {}),
     run: async () => {
-      const choiceKey = `${turn.conversationId}:${turn.userRef.id}`;
+      const choiceKey = `${turn.chatId}:${turn.userRef.id}`;
       const userMessage = deps.choices.resolve(choiceKey, turn.text);
-      const sessionScope = `discord:${turn.conversationId}`;
+      const sessionScope = `discord:${turn.chatId}`;
       const chat = (): Promise<SemanticAnswer> =>
         route.agent.chat({
           userMessage,
@@ -248,14 +248,14 @@ export function planTurn(deps: TurnDeps, turn: IncomingTurn): PlannedTurn {
       // trigger or routine the agent sets now delivers later.
       const withRoutines = (): Promise<SemanticAnswer> =>
         deps.routineTurn
-          ? deps.routineTurn({ userId: turn.userRef.id, conversationId: turn.conversationId })(chat)
+          ? deps.routineTurn({ userId: turn.userRef.id, chatId: turn.chatId })(chat)
           : chat();
       // A direct message is a one-reader room the kernel resolves itself.
-      const answer = await (deps.audience && turn.conversationType !== 'direct'
-        ? deps.audience.runWith(deps.audience.participants(turn.conversationId), withRoutines)
+      const answer = await (deps.audience && turn.chatType !== 'direct'
+        ? deps.audience.runWith(deps.audience.participants(turn.chatId), withRoutines)
         : withRoutines());
       if (isNoReply(answer)) {
-        logNoReplyDrop(turn.channelId, { conversationId: turn.conversationId });
+        logNoReplyDrop(turn.channelId, { chatId: turn.chatId });
         return null;
       }
       if (route.isRejected) return rejectedAnswer(answer, route.notice, deps);

@@ -20,7 +20,7 @@ import { createDiscordReadinessProvider } from './readiness.js';
 import { chatParticipantsOf, type TurnContextModule } from './audience.js';
 import { DiscordRosterProvider } from './roster.js';
 import {
-  createDiscordConversationSendProvider,
+  createDiscordChatSendProvider,
   createDiscordTargetedSendProvider,
   type SendProviderDeps,
 } from './sendProviders.js';
@@ -30,7 +30,7 @@ import {
   startStoredAgentBots,
   type AgentBotDeps,
 } from './agentBots.js';
-import { discordBotChannelKey } from './conversationEvents.js';
+import { discordBotChannelKey } from './chatEvents.js';
 import { createChannelState } from './state.js';
 import { createDiscordProactiveSend, createDiscordRoutineTurn, ROUTINES_INTEGRATION_SERVICE } from './routines.js';
 import { planTurn, type TurnDeps } from './turn.js';
@@ -81,7 +81,7 @@ export async function activate(ctx: PluginContext, core: CoreApi): Promise<Chann
   const policy = { guildPolicy, allowDms, ignoreBots, allowlist };
   // #2089 — how much of a chat a bot hands over: the kernel's answer,
   // or on a kernel before it `all` exactly where it subscribed every message.
-  const conversationDelivery = deliveryLookup(core);
+  const chatDelivery = deliveryLookup(core);
   // Every bot of the installation (shared and agent bots), read when a message
   // arrives: `fleet` exists by then.
   const isOwnBot = (userId: string): boolean => own.conn.self()?.id === userId || fleet.isAgentBotUser(userId);
@@ -110,8 +110,8 @@ export async function activate(ctx: PluginContext, core: CoreApi): Promise<Chann
       ...(turnContext
         ? {
             audience: {
-              participants: (conversationId: string) =>
-                chatParticipantsOf((id) => roster.getRoster(id), conversationId),
+              participants: (chatId: string) =>
+                chatParticipantsOf((id) => roster.getRoster(id), chatId),
               runWith: <T>(participants: Parameters<TurnContextModule['runWithChatParticipants']>[0], fn: () => Promise<T>) =>
                 turnContext.runWithChatParticipants(participants, fn),
             },
@@ -125,7 +125,7 @@ export async function activate(ctx: PluginContext, core: CoreApi): Promise<Chann
       log,
       state: botState,
       // An agent's bot answers when addressed (mention, reply, DM); "every
-      // message" is the kernel's to hand out (`conversationDelivery`), or N
+      // message" is the kernel's to hand out (`chatDelivery`), or N
       // agents would all answer one message.
       policy: agentBot && policy.guildPolicy === 'all' ? { ...policy, guildPolicy: 'mention' as const } : policy,
       isSiblingBot: (userId) => isOwnBot(userId),
@@ -133,14 +133,14 @@ export async function activate(ctx: PluginContext, core: CoreApi): Promise<Chann
       guildMembersIntent,
       enableSlashCommand: enableSlashCommand && !agentBot,
       speakerHistory,
-      // Feature-detected: older kernels have no conversation-message registry.
-      ...(core.emitConversationMessage ? { emitConversationMessage: (event) => core.emitConversationMessage?.(event) } : {}),
-      ...(core.reportConversationMessage
-        ? { reportConversationMessage: (event) => core.reportConversationMessage?.(event) ?? Promise.resolve({ answeredCard: false }) }
+      // Feature-detected: older kernels have no chat-message registry.
+      ...(core.emitChatMessage ? { emitChatMessage: (event) => core.emitChatMessage?.(event) } : {}),
+      ...(core.reportChatMessage
+        ? { reportChatMessage: (event) => core.reportChatMessage?.(event) ?? Promise.resolve({ answeredCard: false }) }
         : {}),
-      ...(conversationDelivery ? { conversationDelivery } : {}),
-      ...(core.emitConversationEvent
-        ? { emitConversationEvent: (event) => core.emitConversationEvent?.({ ...event, channelId }) }
+      ...(chatDelivery ? { chatDelivery } : {}),
+      ...(core.emitChatEvent
+        ? { emitChatEvent: (event) => core.emitChatEvent?.({ ...event, channelId }) }
         : {}),
       // `roster` is built below; the Gateway delivers no event before `start()`.
       onAudienceChanged: () => roster.invalidateAll(),
@@ -157,12 +157,12 @@ export async function activate(ctx: PluginContext, core: CoreApi): Promise<Chann
       ...(agentBot ? { nativeIdentity: true } : {}),
     };
     const roster = new DiscordRosterProvider({
-      describe: (conversationId) => connection.describeConversation(conversationId),
+      describe: (chatId) => connection.describeChat(chatId),
       self: () => connection.self(),
       channelKey: () => connection.channelKey(),
       log: (line) => core.log('warn', line),
     });
-    const readiness = { readinessFacts: (conversationId: string) => connection.readinessFacts(conversationId) };
+    const readiness = { readinessFacts: (chatId: string) => connection.readinessFacts(chatId) };
     connection.start();
     return { conn: connection, state: botState, sendDeps, roster, readiness };
   };
@@ -208,7 +208,7 @@ export async function activate(ctx: PluginContext, core: CoreApi): Promise<Chann
   // installation's own bot). Feature-detected: older kernels have no such registries.
   const lookup = (asChannelKey: string | undefined) => fleet.sendDepsFor(asChannelKey);
   core.registerTargetedSendProvider?.(channelId, createDiscordTargetedSendProvider(lookup));
-  core.registerConversationSendProvider?.(channelId, createDiscordConversationSendProvider(lookup));
+  core.registerChatSendProvider?.(channelId, createDiscordChatSendProvider(lookup));
   // Trigger and routine deliveries go out through the bot the chat
   // came through: an agent's own bot, or the installation's.
   // Removed again on close, so nothing is delivered through a closed channel.
@@ -238,7 +238,7 @@ export async function activate(ctx: PluginContext, core: CoreApi): Promise<Chann
           sendDeps: bot.sendDeps,
           roster: bot.roster,
           readiness: bot.readiness,
-          canSee: (conversationId) => bot.conn.canSee(conversationId),
+          canSee: (chatId) => bot.conn.canSee(chatId),
           status: () => (bot.state.status === 'connected' ? 'connected' : bot.state.status === 'error' ? 'error' : 'connecting'),
           close: () => bot.conn.close(),
         };
@@ -276,16 +276,16 @@ export async function activate(ctx: PluginContext, core: CoreApi): Promise<Chann
   };
 }
 
-type DeliveryLookup = (conversationId: string, channelKey: string) => 'all' | 'addressed' | 'none';
+type DeliveryLookup = (chatId: string, channelKey: string) => 'all' | 'addressed' | 'none';
 
 /** The kernel's per-bot delivery mode, feature-detected; undefined on a kernel without subscriptions. */
 function deliveryLookup(core: CoreApi): DeliveryLookup | undefined {
-  if (typeof core.conversationDelivery === 'function') {
-    return (conversationId, channelKey) => core.conversationDelivery?.(DISCORD_CHANNEL_TYPE, conversationId, channelKey) ?? 'none';
+  if (typeof core.chatDelivery === 'function') {
+    return (chatId, channelKey) => core.chatDelivery?.(DISCORD_CHANNEL_TYPE, chatId, channelKey) ?? 'none';
   }
   if (typeof core.isAllMessagesSubscribed === 'function') {
-    return (conversationId, channelKey) =>
-      core.isAllMessagesSubscribed?.(DISCORD_CHANNEL_TYPE, conversationId, channelKey) === true ? 'all' : 'none';
+    return (chatId, channelKey) =>
+      core.isAllMessagesSubscribed?.(DISCORD_CHANNEL_TYPE, chatId, channelKey) === true ? 'all' : 'none';
   }
   return undefined;
 }
