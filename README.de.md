@@ -86,7 +86,7 @@ Ein Kanal-Plugin (`kind: channel`) für den idaria-Kernel 1.79 oder neuer. Der i
 
 ## Installation
 
-1. Installiere über den [idaria Hub](https://hub.idaria.ai) in der idaria-Admin-UI.
+1. Installiere über den [idaria Hub](https://hub.idaria.ai) in idaria Admin.
 2. Öffne die Plugin-Setup-Seite und fülle die Felder unten aus. Es gibt keinen API-Key: der Kanal nutzt die Setup-Tokens.
 3. Weise der Agentenlaufzeit zuerst ein Modell zu, sonst hat der Kanal keinen Agenten zum Antworten.
 

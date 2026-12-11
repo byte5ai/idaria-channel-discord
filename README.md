@@ -86,7 +86,7 @@ A channel plugin (`kind: channel`) for idaria kernel 1.79 or newer. The idaria k
 
 ## Install
 
-1. Install from the [idaria Hub](https://hub.idaria.ai) in the idaria admin UI.
+1. Install from the [idaria Hub](https://hub.idaria.ai) in idaria Admin.
 2. Open the plugin setup page and fill in the fields below. There is no API key: the channel uses the setup tokens.
 3. Assign a model to the agent runtime first, or the channel has no agent to answer with.
 

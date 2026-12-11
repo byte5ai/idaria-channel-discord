@@ -287,7 +287,7 @@ optional_requires:
   - "turnContext@1"
 provides: []
 
-# Generic admin-UI iframe surface (rendered by web-ui for any plugin that
+# Generic admin-UI iframe surface (rendered by idaria Admin for any plugin that
 # declares admin_ui_path). Shows connection status, the linked bot identity,
 # and the OAuth2 invite URL to add the bot to a server.
 admin_ui_path: "/api/discord-channel/admin/index.html"
