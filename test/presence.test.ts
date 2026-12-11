@@ -1,6 +1,6 @@
-// Presence and membership (#330, #2043): the kernel subscribes a facilitator
-// only in a conversation a channel reported the bot in (`bot_present`), and a
-// facilitation hears who joined or left.
+// Presence and membership (#330, #2043): the kernel subscribes a moderator
+// only in a chat a channel reported the bot in (`bot_present`), and a
+// moderation hears who joined or left.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
@@ -25,7 +25,7 @@ function presence() {
 }
 
 describe('bot presence', () => {
-  it('the first group message of a conversation reports the bot present there, with the author', () => {
+  it('the first group message of a chat reports the bot present there, with the author', () => {
     const { p, events } = presence();
     p.observe('c1', 'g1', SELF, ULI, AT);
     assert.deepEqual(events, [
@@ -69,7 +69,7 @@ describe('bot presence', () => {
 });
 
 describe('server joins and leaves', () => {
-  it('reach the observed conversations of that server, a join only where the person can see the channel', () => {
+  it('reach the observed chats of that server, a join only where the person can see the channel', () => {
     const { p, events } = presence();
     p.observe('c1', 'g1', SELF, ULI, AT);
     p.observe('c2', 'g1', SELF, ULI, AT);

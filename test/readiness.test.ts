@@ -1,4 +1,4 @@
-// Readiness (#2043 §6.4, kernel #2091): the kernel subscribes a facilitator's
+// Readiness (#2043 §6.4, kernel #2091): the kernel subscribes a moderator's
 // process to every message of a Discord channel only when its bot can really
 // read every message there. The report names each thing that is missing.
 import assert from 'node:assert/strict';
@@ -28,7 +28,7 @@ const OPEN_CHANNEL: ReadinessFacts = {
 
 const codes = (r: { missing: readonly { code: string }[] }) => r.missing.map((m) => m.code);
 
-describe('readiness of one bot in one conversation', () => {
+describe('readiness of one bot in one chat', () => {
   it('a server channel with the Message Content intent and all permissions is ready', () => {
     const report = readinessReport(OPEN_CHANNEL, READY_SETTINGS);
     assert.deepEqual(report, { ready: true, installed: true, canReadAllMessages: true, canPost: true, missing: [] });

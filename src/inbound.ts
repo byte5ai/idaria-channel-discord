@@ -11,7 +11,7 @@ export function isDirectMessage(msg: Message): boolean {
 
 /**
  * Pull the routable plain text out of a Discord message. The leading bot
- * mention (`<@id>` / `<@!id>`) is stripped so the orchestrator sees the bare
+ * mention (`<@id>` / `<@!id>`) is stripped so the agent sees the bare
  * prompt ("@idaria what's the weather" → "what's the weather"). Returns
  * `undefined` for empty/whitespace-only content (e.g. an attachment-only post,
  * or a guild message whose content was redacted because the privileged

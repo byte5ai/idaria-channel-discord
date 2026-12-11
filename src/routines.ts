@@ -4,7 +4,7 @@
  *  - Every turn opens the kernel's routines scope (`beginRoutineTurn`): who
  *    the person is and where a later delivery goes. Only then does the
  *    kernel offer the agent its trigger tools and `manage_routine`. The
- *    delivery ref names the conversation and, on an agent's own bot, that
+ *    delivery ref names the chat and, on an agent's own bot, that
  *    bot (`asChannelKey`, `discord-app:<appId>`).
  *  - The proactive send (`publishProactiveSend('discord', …)`) delivers a
  *    trigger's or routine's message through exactly the bot the ref names:
@@ -32,7 +32,7 @@ export interface DiscordDeliveryRef {
   readonly channelId: string;
   /** The Discord channel (or `dm:<userId>`) the turn came from. */
   readonly conversationId: string;
-  /** The agent's own bot the conversation runs through; absent = the installation's bot. */
+  /** The agent's own bot the chat runs through; absent = the installation's bot. */
   readonly asChannelKey?: string;
 }
 
@@ -61,7 +61,7 @@ export function createDiscordRoutineTurn(
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const SNOWFLAKE = /^\d{15,25}$/;
 
-/** The conversation and bot of a delivery ref, or undefined when it is not one of ours. */
+/** The chat and bot of a delivery ref, or undefined when it is not one of ours. */
 export function parseDeliveryRef(ref: unknown): { conversationId: string; asChannelKey: string | undefined } | undefined {
   if (!isRecord(ref) || typeof ref['conversationId'] !== 'string') return undefined;
   const conversationId = ref['conversationId'];

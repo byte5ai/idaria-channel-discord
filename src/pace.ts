@@ -105,8 +105,8 @@ export async function runPaced<T>(
 }
 
 /**
- * When this bot last posted into each conversation (from the gateway's echo of
- * its own messages). A facilitator's turn posts through the bot itself (the
+ * When this bot last posted into each chat (from the gateway's echo of
+ * its own messages). A moderator's turn posts through the bot itself (the
  * handshake, a vote); an acknowledgement after that would announce work that
  * was already shown (discord#6 live run).
  */
@@ -118,14 +118,14 @@ export class OwnPosts {
     if (previous === undefined || at > previous) this.#lastAt.set(conversationId, at);
   }
 
-  /** Did the bot post into the conversation at or after `sinceMs`? */
+  /** Did the bot post into the chat at or after `sinceMs`? */
   since(conversationId: string, sinceMs: number): boolean {
     const at = this.#lastAt.get(conversationId);
     return at !== undefined && at >= sinceMs;
   }
 }
 
-/** The acknowledgement, left out once the bot has posted in the conversation during the turn. */
+/** The acknowledgement, left out once the bot has posted in the chat during the turn. */
 export function acknowledgeUnlessPosted(
   hasPosted: () => boolean,
   acknowledge: PaceTarget['acknowledge'],

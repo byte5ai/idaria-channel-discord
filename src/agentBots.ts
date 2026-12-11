@@ -1,7 +1,7 @@
 /**
  * Agents' own Discord bots (spec 2042 §5.3, §8 item 20).
  *
- * An operator gives an agent a bot of its own: an application created in the
+ * An administrator gives an agent a bot of its own: an application created in the
  * Discord Developer Portal (named like the agent), whose bot token is entered
  * on the agent's page in idaria. The kernel hands the token to
  * {@link createDiscordAgentIdentityProvider} once; this plugin checks it with
@@ -59,7 +59,7 @@ export interface DiscordBotRuntime {
   readonly name: string;
   readonly sendDeps: SendProviderDeps;
   readonly roster: ConversationRosterProvider;
-  /** What the bot can tell about moderating a conversation (#2043). Absent = never ready. */
+  /** What the bot can tell about moderating a chat (#2043). Absent = never ready. */
   readonly readiness?: ReadinessSource;
   /** Can the bot see this channel (it is on the server, has access)? */
   canSee(conversationId: string): Promise<boolean>;
@@ -339,7 +339,7 @@ export const BOOT_RETRY_DELAYS_MS: readonly number[] = [5_000, 15_000, 60_000, 3
 /**
  * Connect every agent bot whose token is in the vault (boot), all at once. A
  * token Discord REJECTS stays where it is and the bot stays disconnected: the
- * operator sees it on the agent page and replaces or removes it. Any other
+ * administrator sees it on the agent page and replaces or removes it. Any other
  * failure (Discord unreachable during a deploy) is retried with backoff.
  */
 export async function startStoredAgentBots(

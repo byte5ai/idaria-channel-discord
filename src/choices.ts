@@ -3,7 +3,7 @@ import type { SemanticAnswer } from '@idaria/channel-sdk';
 /**
  * A card the agent asked as a numbered text question ("1) …", "2) …") is
  * answered by typing the number. This remembers the options of the last such
- * question per conversation and user, so that "2" replays what the second
+ * question per chat and user, so that "2" replays what the second
  * option stands for (channel parity, spec 2042 §5.14: no buttons, same
  * capability). Deterministic, no model. In memory only: after a restart a
  * number is an ordinary message and the agent reads it in context.
@@ -38,7 +38,7 @@ export function choiceOptionsOf(answer: SemanticAnswer): ChoiceOption[] {
 export class PendingChoices {
   readonly #byKey = new Map<string, readonly ChoiceOption[]>();
 
-  /** Remember (or, with no options, forget) the open question of this conversation and user. */
+  /** Remember (or, with no options, forget) the open question of this chat and user. */
   remember(key: string, options: readonly ChoiceOption[]): void {
     this.#byKey.delete(key);
     if (options.length === 0) return;

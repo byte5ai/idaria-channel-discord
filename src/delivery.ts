@@ -149,7 +149,7 @@ export async function deliverToChannel(
 export interface ProactivePost {
   /** Platform id of the first message, when Discord returned one. */
   readonly messageId?: string;
-  /** The conversation the message went into (the DM channel for a DM). */
+  /** The chat the message went into (the DM channel for a DM). */
   readonly conversationId?: string;
 }
 

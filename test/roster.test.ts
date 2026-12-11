@@ -133,7 +133,7 @@ describe('roster', () => {
     assert.equal(provider.channelType, 'discord');
   });
 
-  it('a conversation the bot cannot see has no roster', async () => {
+  it('a chat the bot cannot see has no roster', async () => {
     const provider = new DiscordRosterProvider({ describe: async () => undefined, self: () => BOT });
     assert.equal(await provider.getRoster('gone'), undefined);
   });
@@ -141,8 +141,8 @@ describe('roster', () => {
 
 // discord#6 live run: Discord rate-limits the gateway's Request Guild Members
 // (opcode 8) per server. A fresh roster read right after another one (the
-// turn's audience, then the facilitation engine's fresh read) got the limit,
-// the roster came back `unknown` and the facilitation ran on an open list.
+// turn's audience, then the moderation engine's fresh read) got the limit,
+// the roster came back `unknown` and the moderation ran on an open list.
 describe('the member list of a server under the gateway rate limit', () => {
   const limited = (retryAfter: number) => Object.assign(new Error('Request with opcode 8 was rate limited.'), { data: { retry_after: retryAfter } });
 

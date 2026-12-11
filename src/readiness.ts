@@ -5,9 +5,9 @@ import { logPlatformError, platformErrorStatus, platformErrorText } from './plat
 import { DISCORD_CHANNEL_TYPE } from './renderer.js';
 
 /**
- * Can ONE bot moderate a Discord conversation (#2043 §6.4, kernel #2091)?
- * The kernel asks before it subscribes a facilitator's process to every
- * message of a conversation (`conversationMessages@2`, mode `all`) and
+ * Can ONE bot moderate a Discord chat (#2043 §6.4, kernel #2091)?
+ * The kernel asks before it subscribes a moderator's process to every
+ * message of a chat (`conversationMessages@2`, mode `all`) and
  * refuses with `not_ready` when this says no. So the report is honest: it
  * says `ready` only when every human message there reaches the kernel as an
  * event with its text, and names each thing that is missing otherwise.
@@ -20,10 +20,10 @@ import { DISCORD_CHANNEL_TYPE } from './renderer.js';
  *    allowlist does not filter people out of this server;
  *  - View Channel and Read Message History to read, Send Messages (in a
  *    thread: Send Messages in Threads) to post.
- * A direct message is not a group: nothing to facilitate there.
+ * A direct message is not a group: nothing to moderate there.
  */
 
-/** What the connection knows about one conversation, independent of discord.js types. */
+/** What the connection knows about one chat, independent of discord.js types. */
 export type ReadinessFacts =
   | { readonly kind: 'offline'; readonly detail: string }
   | { readonly kind: 'not_visible' }
@@ -83,7 +83,7 @@ function readIssues(facts: Extract<ReadinessFacts, { kind: 'guild_channel' }>, s
   return missing;
 }
 
-/** The readiness of one bot in one conversation. Pure: the connection gathers the facts. */
+/** The readiness of one bot in one chat. Pure: the connection gathers the facts. */
 export function readinessReport(facts: ReadinessFacts, settings: ReadinessSettings): ChannelReadinessReport {
   switch (facts.kind) {
     case 'offline':
@@ -97,7 +97,7 @@ export function readinessReport(facts: ReadinessFacts, settings: ReadinessSettin
       ]);
     case 'direct':
       return report({ installed: true, canReadAllMessages: true, canPost: true }, [
-        issue('unsupported_conversation', 'A direct message is not a group conversation; facilitation runs in a server channel or thread.'),
+        issue('unsupported_conversation', 'A direct message is not a group chat; moderation runs in a server channel or thread.'),
       ]);
     case 'guild_channel': {
       const missing = readIssues(facts, settings);
@@ -112,7 +112,7 @@ export function readinessReport(facts: ReadinessFacts, settings: ReadinessSettin
   }
 }
 
-/** One bot's side of the check: its facts about a conversation. */
+/** One bot's side of the check: its facts about a chat. */
 export interface ReadinessSource {
   readinessFacts(conversationId: string): Promise<ReadinessFacts>;
 }

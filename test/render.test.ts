@@ -19,7 +19,7 @@ function ctx() {
 }
 
 describe('plain-text rendering (criteria 29/30)', () => {
-  it('one agent in the conversation: no name line, ever', () => {
+  it('one agent in the chat: no name line, ever', () => {
     const c = ctx();
     assert.equal(renderAnswer(agentAnswer(MIRA, 'Hallo.'), c).content, 'Hallo.');
     assert.equal(renderAnswer(agentAnswer(MIRA, 'Noch eins.'), c).content, 'Noch eins.');

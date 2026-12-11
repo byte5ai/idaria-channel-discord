@@ -18,7 +18,7 @@ import { DISCORD_CHANNEL_TYPE } from './renderer.js';
 
 /**
  * Kernel-initiated sends of this channel: a notification to one person
- * (`TargetedSendProvider`, a DM) and a post into a conversation
+ * (`TargetedSendProvider`, a DM) and a post into a chat
  * (`ConversationSendProvider`, a channel or thread). Plain text only.
  *
  * What the provider DECLARES is what it does, nothing more (#2043):

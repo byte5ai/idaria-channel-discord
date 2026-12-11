@@ -5,9 +5,9 @@ import type { ConversationRoster } from '@idaria/channel-sdk';
  * (spec 2043, discord#6). The floor bounds a turn's tools to what everyone in
  * the room may do and reads the room from the turn context's
  * `chatParticipants`; without it every tool of a group turn is refused
- * ("this channel does not tell idaria who is in the conversation"). The
+ * ("this channel does not tell idaria who is in the chat"). The
  * roster registry the plugin also feeds is read by the kernel for the
- * facilitation engine's own turns only, not for a person's turn.
+ * moderation engine's own turns only, not for a person's turn.
  *
  * Structural mirror of the kernel's `ChatParticipant` /
  * `ChatParticipantsProvider` (harness-orchestrator `chatParticipants.ts`),

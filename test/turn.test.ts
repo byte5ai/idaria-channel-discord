@@ -145,7 +145,7 @@ describe('routing (S1 contract)', () => {
     assert.equal((await plan.run())?.text, 'hi');
   });
 
-  it('resolves under the narrowest key only: the channel, never the server (selection stays per conversation)', async () => {
+  it('resolves under the narrowest key only: the channel, never the server (selection stays per chat)', async () => {
     const bound = recordingAgent({ text: 'von B', speaker: MIRA });
     const resolver = resolverOf(() => ({ decision: 'bound', chatAgent: bound.agent, speaker: MIRA }));
     const answer = await runTurn(deps({ channelResolver: resolver.service }, fakeAgent().agent), turn('hallo'));
@@ -153,7 +153,7 @@ describe('routing (S1 contract)', () => {
     assert.deepEqual(resolver.seen, [{ type: 'discord', key: 'chan-1', context: { principal: 'user:discord-user:u1', locale: 'de' } }]);
   });
 
-  it('a thread is its own conversation: its own channel id is the key', async () => {
+  it('a thread is its own chat: its own channel id is the key', async () => {
     const resolver = resolverOf(() => ({ decision: 'reject', chatAgent: fakeAgent().agent }));
     await runTurn(
       deps({ channelResolver: resolver.service }, fakeAgent().agent),

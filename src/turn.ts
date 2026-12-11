@@ -22,7 +22,7 @@ import { DISCORD_CHANNEL_TYPE } from './renderer.js';
 import type { DiscordRoutineTurn } from './routines.js';
 
 /**
- * One orchestrator turn of this channel: per-turn agent resolution through the
+ * One agent turn of this channel: per-turn agent resolution through the
  * kernel's `channelResolver@1`, the choice replies of numbered questions, and
  * the chat call itself.
  *
@@ -42,7 +42,7 @@ export interface TurnDeps {
   route: (channelKey: string, context: ChannelRouteContext) => ChannelResolveResult | undefined;
   /**
    * The shared `chatAgent@1`, asked for ONLY when `route` is `undefined` (a
-   * host with no channel resolver, where it is the deployment's one agent).
+   * host with no channel resolver, where it is the instance's one agent).
    * With a resolver it is never consulted: from the S1 contract on it refuses
    * every non-canvas turn, and a fallback to it would bypass routing.
    */
@@ -158,7 +158,7 @@ type Route =
  * Discord channel id, which for a thread is the thread's own id (S1: the
  * agent selection hangs on the `channelKey` of this call plus the principal,
  * and a binding lies under the same key). There is no second probe for the
- * server: a selection made with `/agent` must belong to the conversation it
+ * server: a selection made with `/agent` must belong to the chat it
  * was made in, and a probe of the guild key would store it server-wide.
  *
  * A `reject` carries the resolver's ChatAgent too: it answers with the

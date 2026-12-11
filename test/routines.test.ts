@@ -49,7 +49,7 @@ function fleet(isAllowed = true) {
 }
 
 describe('routines scope per turn', () => {
-  it("files the conversation and, on an agent's own bot, that bot", () => {
+  it("files the chat and, on an agent's own bot, that bot", () => {
     const seen: unknown[] = [];
     const routines = { beginRoutineTurn: (info: unknown) => (seen.push(info), <T,>(fn: () => Promise<T>) => fn()) };
     createDiscordRoutineTurn(routines as never, CHANNEL_ID, () => MIRA_KEY)({ userId: USER, conversationId: CHAN });
@@ -114,7 +114,7 @@ describe('proactive send', () => {
     assert.match(f.shared.posted[1]?.content ?? '', /Paul/);
   });
 
-  it('a DM conversation goes to the person', async () => {
+  it('a DM chat goes to the person', async () => {
     const f = fleet();
     await f.send({ kind: 'channel', conversationId: `dm:${USER}`, asChannelKey: MIRA_KEY }, { text: 'Hallo.', speaker: MIRA });
     assert.equal(f.mira.posted[0]?.target, `dm:${USER}`);
@@ -137,7 +137,7 @@ describe('proactive send', () => {
     assert.equal(f.mira.posted.length, 0);
   });
 
-  it('reads only Discord conversations from a ref', () => {
+  it('reads only Discord chats from a ref', () => {
     assert.deepEqual(parseDeliveryRef({ conversationId: CHAN, asChannelKey: ' Discord-App:1 ' }), { conversationId: CHAN, asChannelKey: 'discord-app:1' });
     assert.equal(parseDeliveryRef({ conversationId: 'chat-1' }), undefined);
     assert.equal(parseDeliveryRef(null), undefined);
