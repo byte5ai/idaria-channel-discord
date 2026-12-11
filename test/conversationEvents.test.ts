@@ -47,7 +47,7 @@ describe('the created event of a received message', () => {
   const build = (o: StubOptions = {}, text: string | undefined = '2') =>
     buildCreatedEvent('de.byte5.channel.discord', discordBotChannelKey(BOT), BOT, stubMessage(o), text);
 
-  it('names the channel, conversation, message, author and receiving identity', () => {
+  it('names the channel, chat, message, author and receiving identity', () => {
     const event = build({ channelId: 'thread-9' });
     assert.deepEqual(event, {
       channelId: 'de.byte5.channel.discord',

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Texts use the words of the idaria glossary of 2026-12-08 (`docs/terminology.md` in byte5ai/idaria): chat, moderator / moderation, administrator, kernel, agent runtime, secret, Tool, Turn. This covers both READMEs, the setup guide and help texts in `manifest.yaml`, code comments, test titles, and one readiness text ("A direct message is not a group chat; moderation runs in a server channel or thread."). Code names, manifest keys and issue codes are unchanged.
 - Failure texts the channel hands to the kernel and to its admin page (send and reaction outcomes, roster status, readiness, connection state) are now fixed English sentences with a code and, where known, the HTTP status; Discord's own error text goes to the server log under the same code (idaria ADR 0406). A roster that is not complete also carries `statusCode` (builds against `@idaria/channel-sdk` 0.3.29; no new `compat.core` floor, an older kernel ignores the field).
 - Build: `@idaria/plugin-api` and `@idaria/channel-sdk` from npm (exact devDependencies, ADR 0405); no idaria checkout needed. Packaging fails if the plugin-api version and the `compat.core` lower bound differ.
 - Rollout: `compat.core` is now `>=1.120.0 <2.0`, so the next release installs only on idaria core v0.271.1 or newer. idaria.byte5.net runs v0.267, so publish to the Hub only after its next deploy.

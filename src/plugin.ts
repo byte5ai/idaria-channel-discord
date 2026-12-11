@@ -70,7 +70,7 @@ export async function activate(ctx: PluginContext, core: CoreApi): Promise<Chann
   // with a database. Absent = agents cannot set triggers or routines here.
   const routines = ctx.services.get<RoutinesIntegration>(ROUTINES_INTEGRATION_SERVICE);
 
-  // The kernel's turn context (same AsyncLocalStorage as the orchestrator):
+  // The kernel's turn context (same AsyncLocalStorage as the agent runtime):
   // a server-channel turn installs its participants there for the audience
   // floor. Absent on an older kernel: group turns then carry no audience.
   const turnContext = ctx.services.get<TurnContextModule>('turnContext');
@@ -79,7 +79,7 @@ export async function activate(ctx: PluginContext, core: CoreApi): Promise<Chann
   const speakerHistory = new InMemorySpeakerHistoryStore();
   const log = (level: LogLevel, message: string, context?: Record<string, unknown>) => core.log(level, message, context);
   const policy = { guildPolicy, allowDms, ignoreBots, allowlist };
-  // #2089 — how much of a conversation a bot hands over: the kernel's answer,
+  // #2089 — how much of a chat a bot hands over: the kernel's answer,
   // or on a kernel before it `all` exactly where it subscribed every message.
   const conversationDelivery = deliveryLookup(core);
   // Every bot of the installation (shared and agent bots), read when a message
@@ -177,12 +177,12 @@ export async function activate(ctx: PluginContext, core: CoreApi): Promise<Chann
     token,
   });
 
-  // Who is in a conversation, as the bot `asChannelKey` sees it: the kernel's
+  // Who is in a chat, as the bot `asChannelKey` sees it: the kernel's
   // audience floor needs it to answer in a group (fail-closed without it).
   // Feature-detected: older kernels have no roster registry.
   core.registerRosterProvider?.(channelId, fleet.rosterProvider());
 
-  // Can a facilitator's bot read every message of a conversation (#2043)?
+  // Can a moderator's bot read every message of a chat (#2043)?
   // The kernel subscribes a process to all messages only on `ready`.
   core.registerReadinessProvider?.(
     channelId,
@@ -209,7 +209,7 @@ export async function activate(ctx: PluginContext, core: CoreApi): Promise<Chann
   const lookup = (asChannelKey: string | undefined) => fleet.sendDepsFor(asChannelKey);
   core.registerTargetedSendProvider?.(channelId, createDiscordTargetedSendProvider(lookup));
   core.registerConversationSendProvider?.(channelId, createDiscordConversationSendProvider(lookup));
-  // Trigger and routine deliveries go out through the bot the conversation
+  // Trigger and routine deliveries go out through the bot the chat
   // came through: an agent's own bot, or the installation's.
   // Removed again on close, so nothing is delivered through a closed channel.
   const disposeProactiveSend = routines?.publishProactiveSend(DISCORD_CHANNEL_TYPE, createDiscordProactiveSend(lookup));

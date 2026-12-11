@@ -10,13 +10,13 @@ import { logPlatformError, platformErrorStatus, platformErrorText } from './plat
 import { DISCORD_CHANNEL_TYPE } from './renderer.js';
 
 /**
- * Who is in a Discord conversation, as honestly as the platform lets us say
+ * Who is in a Discord chat, as honestly as the platform lets us say
  * (spec 2042 §5.2, kernel #2091). The kernel's audience floor is fail-closed:
  * it answers in a group only on a roster it can trust, so this provider never
  * claims more than it read.
  *
  *  - A DM is `complete`: the user and this bot.
- *  - A server channel is `complete` only when the operator enabled the
+ *  - A server channel is `complete` only when the administrator enabled the
  *    privileged **Server Members** intent (otherwise Discord does not send us
  *    the member list at all) AND the server is small enough to list in one
  *    request; the roster is then everyone who can see the channel.
@@ -46,7 +46,7 @@ export interface RosterMember {
   readonly isBot: boolean;
 }
 
-/** What the connection learned about one conversation, independent of discord.js types. */
+/** What the connection learned about one chat, independent of discord.js types. */
 export type RosterSource =
   | { readonly type: 'direct'; readonly recipient?: RosterMember }
   | {
@@ -81,7 +81,7 @@ function dedupe(members: readonly RosterMember[]): RosterMember[] {
   return [...seen.values()];
 }
 
-/** Read one conversation's roster. Never throws: a failure is an `unknown` roster. */
+/** Read one chat's roster. Never throws: a failure is an `unknown` roster. */
 export async function readRoster(
   source: RosterSource,
   self: RosterMember,
@@ -180,7 +180,7 @@ export async function readRoster(
 }
 
 export interface DiscordRosterProviderDeps {
-  /** Describe a conversation by its Discord channel id; `undefined` when the bot cannot see it. */
+  /** Describe a chat by its Discord channel id; `undefined` when the bot cannot see it. */
   describe: (conversationId: string) => Promise<RosterSource | undefined>;
   /** This bot, once connected. */
   self: () => RosterMember | undefined;
@@ -251,7 +251,7 @@ export const MAX_RATE_LIMIT_WAIT_MS = 35_000;
  * Discord rate-limits the gateway's Request Guild Members (opcode 8) per
  * server: a second full request within the window is refused (discord.js
  * rejects with a `GatewayRateLimitError` carrying `retry_after` in seconds).
- * The turn's audience and the facilitation engine's fresh read come seconds
+ * The turn's audience and the moderation engine's fresh read come seconds
  * apart, so asking the gateway every time made the second read `unknown`.
  *
  *  - With the Server Members intent the cache follows every join and leave

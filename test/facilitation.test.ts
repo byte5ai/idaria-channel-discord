@@ -1,6 +1,6 @@
-// Native facilitators in Discord (byte5ai/idaria-channel-discord#6, spec 2043
-// §5.3, §6.4), on a simulated transport: delivery per conversation (a
-// facilitated channel hands over every message and starts no turn of its
+// Native moderators in Discord (byte5ai/idaria-channel-discord#6, spec 2043
+// §5.3, §6.4), on a simulated transport: delivery per chat (a
+// moderated channel hands over every message and starts no turn of its
 // own, elsewhere the mention rules stay), presence, and edits, deletions,
 // reactions and forwards as conversation events.
 import assert from 'node:assert/strict';
@@ -89,8 +89,8 @@ function connection(over: Partial<DiscordConnectionDeps> = {}) {
   return { conn, seen, receive };
 }
 
-describe('delivery per conversation', () => {
-  it('in a facilitated channel every message is handed over, with or without a mention, and no turn starts', async () => {
+describe('delivery per chat', () => {
+  it('in a moderated channel every message is handed over, with or without a mention, and no turn starts', async () => {
     const { seen, receive } = connection();
     await receive(stubMessage({ id: 'm1', content: '1) Pizza 2) Sushi' }));
     await receive(stubMessage({ id: 'm2', content: 'status?', mentionsBot: true }));
@@ -101,7 +101,7 @@ describe('delivery per conversation', () => {
     assert.equal(seen.turns, 0, 'the facilitation drives every turn here');
   });
 
-  it('in a channel that is not facilitated the mention rules stay: a mention runs its turn, other talk does not', async () => {
+  it('in a channel that is not moderated the mention rules stay: a mention runs its turn, other talk does not', async () => {
     const { seen, receive } = connection();
     await receive(stubMessage({ channelId: ELSEWHERE, id: 'm3' }));
     assert.equal(seen.turns, 0);
@@ -109,7 +109,7 @@ describe('delivery per conversation', () => {
     assert.equal(seen.turns, 1);
   });
 
-  it('addressed mode (a facilitation following up) keeps the ordinary mention turn', async () => {
+  it('addressed mode (a moderation following up) keeps the ordinary mention turn', async () => {
     const { seen, receive } = connection({ conversationDelivery: () => 'addressed' });
     await receive(stubMessage({ mentionsBot: true }));
     assert.equal(seen.turns, 1);
@@ -141,7 +141,7 @@ describe('bots and webhooks with Ignore bots off', () => {
   const listening = { guildPolicy: 'mention', allowDms: true, ignoreBots: false, allowlist: new Set<string>() } as const;
   const WEBHOOK = { authorId: '600000000000000001', authorBot: true, webhookId: '600000000000000001' };
 
-  it('in a facilitated channel a webhook, a bot or a system message is no ballot: not handed over, no turn', async () => {
+  it('in a moderated channel a webhook, a bot or a system message is no ballot: not handed over, no turn', async () => {
     const { seen, receive } = connection({ policy: { ...listening, allowlist: new Set() } });
     await receive(stubMessage({ id: 'w1', content: '1', ...WEBHOOK }));
     await receive(stubMessage({ id: 'b1', content: '2', authorId: 'b-other', authorBot: true, mentionsBot: true }));
@@ -158,7 +158,7 @@ describe('bots and webhooks with Ignore bots off', () => {
     assert.equal(seen.membership[0]?.kind === 'bot_present' ? seen.membership[0].addedBy : 'x', undefined);
   });
 
-  it('in a channel that is not facilitated a bot that mentions the bot still runs its turn, as before', async () => {
+  it('in a channel that is not moderated a bot that mentions the bot still runs its turn, as before', async () => {
     const { seen, receive } = connection({ policy: { ...listening, allowlist: new Set() } });
     await receive(stubMessage({ channelId: ELSEWHERE, authorId: 'b-other', authorBot: true, mentionsBot: true }));
     await receive(stubMessage({ channelId: ELSEWHERE, id: 'w2', mentionsBot: true, ...WEBHOOK }));

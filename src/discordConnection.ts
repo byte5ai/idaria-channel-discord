@@ -81,7 +81,7 @@ export interface DiscordConnectionDeps {
   /** Request the privileged Server Members gateway intent (needed to list who is in a server channel). */
   guildMembersIntent: boolean;
   enableSlashCommand: boolean;
-  /** Which agents spoke in which conversation (name-line decision, INV-4). */
+  /** Which agents spoke in which chat (name-line decision, INV-4). */
   speakerHistory: SpeakerHistoryStore;
   /**
    * Tell the kernel about a received message (`core.emitConversationMessage`).
@@ -101,9 +101,9 @@ export interface DiscordConnectionDeps {
   /** Timer seam for the pace behaviour (tests). */
   paceClock?: PaceClock;
   /**
-   * #2089 — what the kernel is handed of a conversation for this bot
+   * #2089 — what the kernel is handed of a chat for this bot
    * (`core.conversationDelivery`, else `all` where `isAllMessagesSubscribed`
-   * says so). `all`: a facilitation's process reads every human message and
+   * says so). `all`: a moderation's process reads every human message and
    * drives every turn, so the bot starts none of its own there. Absent or
    * `addressed` / `none`: the mention rules apply as before.
    */
@@ -114,8 +114,8 @@ export interface DiscordConnectionDeps {
   onAudienceChanged?: () => void;
   /**
    * Resolve the agent of ONE turn: its speaker is known up front, and `run()`
-   * drives the orchestrator turn. `run()` yields the answer to render, or null
-   * when the orchestrator emitted NO_REPLY (the connection then stays silent
+   * drives the agent turn. `run()` yields the answer to render, or null
+   * when the agent emitted NO_REPLY (the connection then stays silent
    * for a passive message / posts a minimal note for an explicit slash
    * command). May throw — the connection surfaces a friendly error to the
    * right target.
@@ -145,7 +145,7 @@ const NO_ANSWER_TEXT = 'Keine Antwort.';
  * Owns the long-lived Discord Gateway (discord.js) client: login → ready →
  * reconnect-on-drop. Drives the shared {@link ChannelState} so the admin UI
  * can render connection status + the invite URL, routes inbound messages,
- * slash commands and button clicks into orchestrator turns, and renders the
+ * slash commands and button clicks into agent turns, and renders the
  * answers back to Discord.
  */
 export class DiscordConnection {
@@ -312,7 +312,7 @@ export class DiscordConnection {
       if (!dm && message.guildId) this.observePresence(message);
 
       const text = extractText(message, this.botUserId);
-      // A facilitation reads every message here and drives every turn: the
+      // A moderation reads every message here and drives every turn: the
       // message is handed over, the bot starts no turn of its own. A bot's,
       // a webhook's or a system message is no participant's contribution
       // (with *Ignore bots* off as well): it is not handed over at all.
@@ -402,7 +402,7 @@ export class DiscordConnection {
     }
   }
 
-  /** A group message reached this bot: tell the kernel the bot is in that conversation. */
+  /** A group message reached this bot: tell the kernel the bot is in that chat. */
   private observePresence(message: Message): void {
     const self = this.client.user;
     if (!self || !message.guildId) return;
@@ -416,7 +416,7 @@ export class DiscordConnection {
     );
   }
 
-  /** A person joined or left a server: the roster cache is stale, and the observed conversations hear of it. */
+  /** A person joined or left a server: the roster cache is stale, and the observed chats hear of it. */
   private onMemberChanged(member: GuildMember | PartialGuildMember, change: 'added' | 'removed'): void {
     try {
       this.deps.onAudienceChanged?.();
@@ -578,7 +578,7 @@ export class DiscordConnection {
   }
 
   /**
-   * What this bot can tell about who is in a conversation, for the roster
+   * What this bot can tell about who is in a chat, for the roster
    * provider. `undefined` when the bot cannot see the channel.
    */
   async describeConversation(conversationId: string): Promise<RosterSource | undefined> {
@@ -616,7 +616,7 @@ export class DiscordConnection {
   }
 
   /**
-   * What this bot can tell about moderating a conversation, for the
+   * What this bot can tell about moderating a chat, for the
    * readiness provider (`readiness.ts` turns it into the report).
    */
   async readinessFacts(conversationId: string): Promise<ReadinessFacts> {
@@ -650,7 +650,7 @@ export class DiscordConnection {
     return this.botKey || undefined;
   }
 
-  /** Can this bot see (and so post into) the conversation? For "who can be heard here". */
+  /** Can this bot see (and so post into) the chat? For "who can be heard here". */
   async canSee(conversationId: string): Promise<boolean> {
     try {
       return (await this.client.channels.fetch(conversationId)) !== null;
@@ -706,7 +706,7 @@ export class DiscordConnection {
   }
 }
 
-/** Build the OAuth2 install URL the operator uses to add the bot to a server. */
+/** Build the OAuth2 install URL the administrator uses to add the bot to a server. */
 function buildInviteUrl(clientId: string): string {
   const permissions = (
     PermissionFlagsBits.ViewChannel |

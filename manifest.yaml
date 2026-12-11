@@ -5,8 +5,8 @@ schema_version: "1"
 # ---------------------------------------------------------------------------
 # Schema of truth: docs/harness-platform/manifest-schema.v1.yaml (section 14).
 # A channel ROUTES turns — it has NO capabilities / playbook of its own. It
-# receives native Discord Gateway events, translates them to the core
-# IncomingTurn shape, drives the orchestrator's ChatAgent, and renders the
+# receives native Discord Gateway events, translates them to the kernel's
+# IncomingTurn shape, drives the agent runtime's ChatAgent, and renders the
 # answer back to Discord. Auth is a Bot Token from the Discord Developer
 # Portal (Applications → Bot → Token) — collected once at install as a vault
 # secret, exactly like a Telegram BotFather token (not a QR scan).
@@ -18,7 +18,7 @@ identity:
   domain: "discord"
   name: "Discord"
   version: "0.6.0"                         # === package.json "version"
-  description: "Discord-Channel via discord.js Gateway-Bot. Routet Discord-DMs, @Erwähnungen und die Slash-Commands /ask, /agent und /agents zu den idaria-Agenten."
+  description: "Discord-Kanal via discord.js Gateway-Bot. Routet Discord-DMs, @Erwähnungen und die Slash-Commands /ask, /agent und /agents zu den idaria-Agenten."
   authors:
     - name: "byte5 GmbH"
       email: "info@idaria.ai"
@@ -50,7 +50,7 @@ lifecycle:
     secrets: "delete"                       # drops the stored Discord bot token
 
 # ---------------------------------------------------------------------------
-# Setup. The bot token IS a credential, so unlike the WhatsApp QR flow it is
+# Setup. The bot token IS a secret, so unlike the WhatsApp QR flow it is
 # collected here at install (type: secret → vault, read via ctx.secrets). The
 # remaining fields only tune routing/access policy and are plain config
 # (ctx.config.get).
@@ -73,9 +73,9 @@ setup:
       2. Paste this value below as **Discord Bot Token**. It is stored encrypted
          in the vault and **shown only once** — if lost, just "Reset Token" again.
 
-      ### 3. Intents (only for "Respond to every message", facilitators and server channels)
+      ### 3. Intents (only for "Respond to every message", moderators and server channels)
       The default (DMs + @mention) needs **no** privileged intent. Only if you set
-      *Behaviour in servers* to **Respond to every message**, or a facilitator
+      *Behaviour in servers* to **Respond to every message**, or a moderator
       agent should moderate a server channel (it has to read messages that do
       not mention it):
       - Bot tab → **Privileged Gateway Intents** → enable **Message Content Intent** → **Save**.
@@ -122,10 +122,10 @@ setup:
          verschlüsselt im Vault gespeichert und **nur einmal angezeigt** — bei
          Verlust einfach erneut „Reset Token".
 
-      ### 3. Intents (nur bei „Auf jede Nachricht", Facilitatoren und Server-Kanälen)
+      ### 3. Intents (nur bei „Auf jede Nachricht", Moderatoren und Server-Kanälen)
       Standard (DMs + @Erwähnung) braucht **kein** privilegiertes Intent. Nur wenn
       du *Verhalten in Servern* auf **Auf jede Nachricht** stellst, oder wenn ein
-      Facilitator-Agent einen Server-Kanal moderieren soll (er muss Nachrichten
+      Moderator-Agent einen Server-Kanal moderieren soll (er muss Nachrichten
       ohne Erwähnung lesen):
       - Bot-Tab → **Privileged Gateway Intents** → **Message Content Intent** aktivieren → **Save**.
 
@@ -185,7 +185,7 @@ setup:
     - key: "message_content_intent"
       type: "boolean"
       label: "Message-Content-Intent anfordern"
-      help: "Nötig für 'Auf jede Nachricht' und damit ein Facilitator-Agent einen Server-Kanal moderieren kann (er liest dann auch Nachrichten ohne Erwähnung). Fordert das privilegierte Message-Content-Intent an — das musst du im Developer Portal → Bot → 'Privileged Gateway Intents' separat aktivieren, sonst schlägt der Login fehl. Für DMs und @Erwähnungen NICHT nötig."
+      help: "Nötig für 'Auf jede Nachricht' und damit ein Moderator-Agent einen Server-Kanal moderieren kann (er liest dann auch Nachrichten ohne Erwähnung). Fordert das privilegierte Message-Content-Intent an — das musst du im Developer Portal → Bot → 'Privileged Gateway Intents' separat aktivieren, sonst schlägt der Login fehl. Für DMs und @Erwähnungen NICHT nötig."
       required: false
       default: false
 
@@ -221,8 +221,8 @@ setup:
 
 # ---------------------------------------------------------------------------
 # Permissions. The bot token lives in the vault (ctx.secrets). No per-session
-# auth-state is persisted (the static token is the only credential), so memory
-# stays empty. network.outbound is descriptive for the operator permissions
+# auth-state is persisted (the static token is the only secret), so memory
+# stays empty. network.outbound is descriptive for the administrator's permissions
 # summary — discord.js opens its OWN Gateway WebSocket + REST calls, it does
 # not route through ctx.http.
 #
@@ -258,13 +258,13 @@ permissions:
 # `ctx.services.get`, retiring the `@idaria/channel-discord` row in
 # `STANDALONE_LEGACY_SERVICE_GRANTS_2026_08_20`.
 #
-# `requires:` — `chatAgent@^1` is the orchestrator-published ChatAgentBundle
+# `requires:` — `chatAgent@^1` is the ChatAgentBundle the agent runtime publishes
 # (`resolveChatAgent` throws "orchestrator unavailable" when absent), and
 # `@idaria/orchestrator` declares `provides: chatAgent@1`, so the capability
-# resolver resolves the edge and orders the orchestrator first.
+# resolver resolves the edge and orders the agent runtime first.
 #
 # `optional_requires:` — `channelResolver@1` is the multi-orchestrator
-# per-turn router, published by the middleware kernel rather than a plugin
+# per-turn router, published by the kernel rather than a plugin
 # manifest, and its absence is survivable (every turn falls back to the
 # default chatAgent). A `requires:` entry would be permanently unresolved and
 # drop the channel from the eligible set; `optional_requires:` grants the same

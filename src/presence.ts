@@ -6,22 +6,22 @@ import { DISCORD_CHANNEL_TYPE } from './renderer.js';
  * Where this bot is, as the kernel needs to know it (#2043, #330):
  *
  *  - `bot_present`: an inbound group message is transport-verified proof that
- *    the bot is in that conversation. The kernel refuses a message
- *    subscription (`not_present`) for a conversation no channel ever reported
- *    a bot in, so without this no facilitator could subscribe a Discord
- *    channel. Emitted on the first message per conversation and again after
+ *    the bot is in that chat. The kernel refuses a message
+ *    subscription (`not_present`) for a chat no channel ever reported
+ *    a bot in, so without this no moderator could subscribe a Discord
+ *    channel. Emitted on the first message per chat and again after
  *    {@link BOT_PRESENT_REEMIT_MS}, so the kernel's 24 h eligibility window
  *    does not outlive a long-running process's only emit.
  *  - `members_added` / `members_removed`: a person joined or left the server
  *    (Discord's GUILD_MEMBER_ADD / REMOVE, only with the privileged Server
  *    Members intent). Discord has no membership per channel: a server member
- *    is in every channel they may view. The events go to the conversations
- *    of that server this bot was observed in (the ones a facilitation can
+ *    is in every channel they may view. The events go to the chats
+ *    of that server this bot was observed in (the ones a moderation can
  *    run in), a join only where the new member can view the channel.
  */
 
 export const BOT_PRESENT_REEMIT_MS = 12 * 60 * 60 * 1000;
-/** Conversations remembered per bot; the oldest is forgotten first. */
+/** Chats remembered per bot; the oldest is forgotten first. */
 export const MAX_TRACKED_CONVERSATIONS = 2_000;
 
 export interface PresenceDeps {
@@ -38,7 +38,7 @@ interface Observed {
   readonly emittedAt: number;
 }
 
-/** One bot's knowledge of the group conversations it was seen in. */
+/** One bot's knowledge of the group chats it was seen in. */
 export class BotPresence {
   readonly #observed = new Map<string, Observed>();
   readonly #now: () => number;
@@ -48,9 +48,9 @@ export class BotPresence {
   }
 
   /**
-   * A message in a group conversation reached this bot: it is there. Emits
+   * A message in a group chat reached this bot: it is there. Emits
    * `bot_present` (with the message's author as `addedBy`, best effort) unless
-   * it was emitted for this conversation within the re-emit interval.
+   * it was emitted for this chat within the re-emit interval.
    */
   observe(conversationId: string, guildId: string, self: ChannelUserRef, author: ChannelUserRef | undefined, occurredAt: string): void {
     const now = this.#now();
@@ -69,14 +69,14 @@ export class BotPresence {
     });
   }
 
-  /** The conversations of a server this bot was observed in. */
+  /** The chats of a server this bot was observed in. */
   conversationsIn(guildId: string): readonly string[] {
     return [...this.#observed.entries()].filter(([, o]) => o.guildId === guildId).map(([id]) => id);
   }
 
   /**
    * A person joined (`added`) or left the server: one membership event per
-   * observed conversation of that server that `visibleTo` accepts.
+   * observed chat of that server that `visibleTo` accepts.
    * Returns how many events went out.
    */
   memberChanged(
