@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
 - **Breaking: needs idaria core 2.x.** The channel follows the kernel's renamed code names (byte5ai/idaria#2978, hard cut, no alias): it builds against `@idaria/plugin-api` 2.0.0 and `@idaria/channel-sdk` 0.5.0, and `compat.core` is `>=2.0.0 <3.0`. An older kernel refuses this version; core 2.x refuses the versions before it. In the code: `chatId`, `chatType`, `chatKey`, `chatRef`, `chatDelivery`, `emitChatMessage` / `emitChatEvent` / `reportChatMessage`, `registerChatSendProvider` / `sendToChat`, `ChatRosterProvider`, `ChatMessageEvent`, the readiness code `unsupported_chat`. The plugin's own names follow (`src/chatEvents.ts`, `createDiscordChatSendProvider`, `DISCORD_CHAT_CAPABILITIES`).
 - A stored delivery reference (triggers, routines) is now written and read as `{ kind: "channel", channelId, chatId, asChannelKey? }`. The kernel's migration rewrites the references this channel stored as `conversationId`; this version must be installed together with the kernel update, an older version does not read a migrated reference. No setup field, vault key or route changed.
