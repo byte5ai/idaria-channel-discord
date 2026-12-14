@@ -105,7 +105,7 @@ setup:
 
       ### 5. Done
       Paste the token below and install. You'll see the connection status and the
-      invite URL afterwards in the plugin admin UI.
+      invite URL afterwards on the plugin's page in idaria Admin.
     de: |
       ## Discord-Bot anlegen
 
@@ -156,7 +156,7 @@ setup:
 
       ### 5. Fertig
       Token unten einsetzen und installieren. Den Verbindungsstatus und die
-      Einladungs-URL siehst du danach in der Plugin-Admin-UI.
+      Einladungs-URL siehst du danach auf der Seite des Plugins in idaria Admin.
   fields:
     - key: "discord_bot_token"
       type: "secret"
@@ -228,7 +228,7 @@ setup:
 # not route through ctx.http.
 #
 # Discord-side bot permissions are not declared here but in the OAuth2 invite
-# URL the admin UI shows (View Channel, Send Messages, Embed Links, Read
+# URL the plugin's page in idaria Admin shows (View Channel, Send Messages, Embed Links, Read
 # Message History, Add Reactions). Reactions (spec 2043 §5.14) are a REST call
 # to discord.com (`PUT /channels/{id}/messages/{id}/reactions/{emoji}/@me`),
 # already covered by the outbound hosts below.
@@ -282,7 +282,7 @@ optional_requires:
   # (triggers, routines) and deliveries go out through the bot they were set
   # on. Absent = agents set no triggers here.
   - "routinesIntegration@1"
-  # Kernel-side (middleware/src/index.ts), never provided by a plugin: a
+  # Kernel-side (kernel/src/index.ts), never provided by a plugin: a
   # server-channel turn installs its participants in the turn context, so the
   # audience floor knows who is in the room (spec 2043, discord#6).
   - "turnContext@1"
