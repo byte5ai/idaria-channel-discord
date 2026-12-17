@@ -1,12 +1,12 @@
 import type { Message, MessageReaction, PartialMessage, PartialMessageReaction, PartialUser, User } from 'discord.js';
 
-import type { ConversationMessageEvent } from '@idaria/channel-sdk';
+import type { ChatMessageEvent } from '@idaria/channel-sdk';
 
-import { buildDeletedEvent, buildEditedEvent, buildReactionEvent } from './conversationEvents.js';
+import { buildDeletedEvent, buildEditedEvent, buildReactionEvent } from './chatEvents.js';
 import { extractText } from './inbound.js';
 
 /**
- * Edits, deletions and reactions as conversation events (#2043 §5.3): an
+ * Edits, deletions and reactions as chat events (#2043 §5.3): an
  * edited ballot counts in its latest revision, a deleted one not at all, and
  * a reaction is what a person did, stated by Discord. Like a new message,
  * each is emitted for every human the bot may hear (never for a bot, a
@@ -32,7 +32,7 @@ export interface LifecycleDeps {
   readonly botKey: () => string;
   readonly botUserId: () => string;
   readonly policy: LifecyclePolicy;
-  readonly emit?: (event: ConversationMessageEvent) => void;
+  readonly emit?: (event: ChatMessageEvent) => void;
   readonly log: (level: 'info' | 'warn', message: string, context?: Record<string, unknown>) => void;
   readonly now?: () => Date;
 }
@@ -43,7 +43,7 @@ function isDirect(message: Pick<AnyMessage, 'guildId'>): boolean {
   return message.guildId === null;
 }
 
-export class ConversationLifecycle {
+export class ChatLifecycle {
   readonly #revisions = new Map<string, number>();
   readonly #now: () => Date;
 
@@ -137,12 +137,12 @@ export class ConversationLifecycle {
     return next;
   }
 
-  #emit(event: ConversationMessageEvent | undefined): void {
+  #emit(event: ChatMessageEvent | undefined): void {
     if (!event) return;
     try {
       this.deps.emit?.(event);
     } catch (err) {
-      this.deps.log('warn', 'discord conversation event not emitted', { kind: event.kind, error: (err as Error).message });
+      this.deps.log('warn', 'discord chat event not emitted', { kind: event.kind, error: (err as Error).message });
     }
   }
 }

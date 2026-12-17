@@ -12,7 +12,7 @@ describe('package and manifest', () => {
   });
 
   it('requires the kernel of the plugin-api version it is built against (ADR 0405)', () => {
-    assert.match(read('manifest.yaml'), /^\s+core: ">=1\.120\.0 <2\.0"/m);
+    assert.match(read('manifest.yaml'), /^\s+core: ">=2\.0\.0 <3\.0"/m);
   });
 
   it('declares no agent selection service: /agent, /agents are plain text for the resolver\'s ChatAgent', () => {

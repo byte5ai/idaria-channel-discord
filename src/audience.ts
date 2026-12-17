@@ -1,16 +1,16 @@
-import type { ConversationRoster } from '@idaria/channel-sdk';
+import type { ChatRoster } from '@idaria/channel-sdk';
 
 /**
  * The audience of a server-channel turn, for the kernel's audience floor
  * (spec 2043, discord#6). The floor bounds a turn's tools to what everyone in
  * the room may do and reads the room from the turn context's
  * `chatParticipants`; without it every tool of a group turn is refused
- * ("this channel does not tell idaria who is in the conversation"). The
+ * ("this channel does not tell idaria who is in the chat"). The
  * roster registry the plugin also feeds is read by the kernel for the
- * facilitation engine's own turns only, not for a person's turn.
+ * moderation engine's own turns only, not for a person's turn.
  *
  * Structural mirror of the kernel's `ChatParticipant` /
- * `ChatParticipantsProvider` (harness-orchestrator `chatParticipants.ts`),
+ * `ChatParticipantsProvider` (harness-agent-runtime `chatParticipants.ts`),
  * like the Teams and Telegram channels declare it.
  */
 export interface ChatParticipant {
@@ -39,13 +39,13 @@ export interface TurnContextModule {
  * bot included): they are left out, as the Teams roster lists people only.
  */
 export function chatParticipantsOf(
-  read: (conversationId: string) => Promise<ConversationRoster | undefined>,
-  conversationId: string,
+  read: (chatId: string) => Promise<ChatRoster | undefined>,
+  chatId: string,
 ): ChatParticipantsProvider {
   const list = async (): Promise<ChatParticipant[]> => {
-    let roster: ConversationRoster | undefined;
+    let roster: ChatRoster | undefined;
     try {
-      roster = await read(conversationId);
+      roster = await read(chatId);
     } catch {
       return [];
     }

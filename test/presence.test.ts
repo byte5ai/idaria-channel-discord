@@ -1,10 +1,10 @@
-// Presence and membership (#330, #2043): the kernel subscribes a facilitator
-// only in a conversation a channel reported the bot in (`bot_present`), and a
-// facilitation hears who joined or left.
+// Presence and membership (#330, #2043): the kernel subscribes a moderator
+// only in a chat a channel reported the bot in (`bot_present`), and a
+// moderation hears who joined or left.
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import type { ConversationMembershipEvent } from '@idaria/channel-sdk';
+import type { ChatMembershipEvent } from '@idaria/channel-sdk';
 
 import { BOT_PRESENT_REEMIT_MS, BotPresence } from '../src/presence.js';
 
@@ -13,7 +13,7 @@ const ULI = { kind: 'discord-user', id: 'u1', displayName: 'Uli' } as const;
 const AT = '2026-11-21T10:00:00.000Z';
 
 function presence() {
-  const events: ConversationMembershipEvent[] = [];
+  const events: ChatMembershipEvent[] = [];
   let now = 0;
   const p = new BotPresence({
     channelId: 'de.byte5.channel.discord',
@@ -25,7 +25,7 @@ function presence() {
 }
 
 describe('bot presence', () => {
-  it('the first group message of a conversation reports the bot present there, with the author', () => {
+  it('the first group message of a chat reports the bot present there, with the author', () => {
     const { p, events } = presence();
     p.observe('c1', 'g1', SELF, ULI, AT);
     assert.deepEqual(events, [
@@ -33,8 +33,8 @@ describe('bot presence', () => {
         kind: 'bot_present',
         channelId: 'de.byte5.channel.discord',
         channelType: 'discord',
-        conversationId: 'c1',
-        conversationType: 'group',
+        chatId: 'c1',
+        chatType: 'group',
         members: [SELF],
         addedBy: ULI,
         occurredAt: AT,
@@ -48,7 +48,7 @@ describe('bot presence', () => {
     advance(1_000);
     p.observe('c1', 'g1', SELF, ULI, AT);
     p.observe('c2', 'g1', SELF, ULI, AT);
-    assert.deepEqual(events.map((e) => e.conversationId), ['c1', 'c2']);
+    assert.deepEqual(events.map((e) => e.chatId), ['c1', 'c2']);
     advance(BOT_PRESENT_REEMIT_MS);
     p.observe('c1', 'g1', SELF, ULI, AT);
     assert.equal(events.length, 3);
@@ -69,7 +69,7 @@ describe('bot presence', () => {
 });
 
 describe('server joins and leaves', () => {
-  it('reach the observed conversations of that server, a join only where the person can see the channel', () => {
+  it('reach the observed chats of that server, a join only where the person can see the channel', () => {
     const { p, events } = presence();
     p.observe('c1', 'g1', SELF, ULI, AT);
     p.observe('c2', 'g1', SELF, ULI, AT);
@@ -83,15 +83,15 @@ describe('server joins and leaves', () => {
         kind: 'members_added',
         channelId: 'de.byte5.channel.discord',
         channelType: 'discord',
-        conversationId: 'c1',
-        conversationType: 'group',
+        chatId: 'c1',
+        chatType: 'group',
         members: [anna],
         occurredAt: AT,
       },
     ]);
     events.length = 0;
     assert.equal(p.memberChanged('g1', anna, 'removed', AT), 2);
-    assert.deepEqual(events.map((e) => [e.kind, e.conversationId]), [
+    assert.deepEqual(events.map((e) => [e.kind, e.chatId]), [
       ['members_removed', 'c1'],
       ['members_removed', 'c2'],
     ]);

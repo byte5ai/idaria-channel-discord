@@ -9,7 +9,7 @@
  *
  * Unlike WhatsApp there is no QR: a Discord bot authenticates with a static
  * token, so the "pairing" surface is just connection status + the OAuth2
- * invite URL the operator uses to add the bot to a server.
+ * invite URL the administrator uses to add the bot to a server.
  */
 
 export type ConnectionStatus =
@@ -37,7 +37,7 @@ export interface ChannelState {
   inviteUrl: string | null;
   /** Whether the /ask slash command was registered this session. */
   slashCommandReady: boolean;
-  /** Last error message surfaced to the operator, or null. */
+  /** Last error message surfaced to the administrator, or null. */
   lastError: string | null;
   /** Epoch-ms of the last state transition — lets the UI show "x s ago". */
   updatedAt: number;

@@ -27,7 +27,7 @@ function logs() {
   return {
     entries,
     ctx: {
-      conversationKey: 'discord:c1',
+      chatKey: 'discord:c1',
       speakerHistory: new InMemorySpeakerHistoryStore(),
       log: (level: LogLevel, message: string) => void entries.push({ level, message }),
     },

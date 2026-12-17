@@ -125,13 +125,13 @@ describe('acknowledgement under the agent\'s name (spec 2042 §5.8)', () => {
     assert.equal(posted[0]?.text, paceAckText('de'));
   });
 
-  it('rendered into the conversation it carries the agent\'s name line when several agents speak', async () => {
+  it('rendered into the chat it carries the agent\'s name line when several agents speak', async () => {
     const history = new InMemorySpeakerHistoryStore();
     history.record('discord:c1', 'a-paul');
     const sent: string[] = [];
     const message = { reply: async (p: { content: string }) => void sent.push(p.content), channel: {} };
     const post = acknowledgeAs(MIRA, (answer) =>
-      deliverToMessage(message as never, answer, { conversationKey: 'discord:c1', speakerHistory: history, log: () => undefined }),
+      deliverToMessage(message as never, answer, { chatKey: 'discord:c1', speakerHistory: history, log: () => undefined }),
     );
     await post(paceAckText('de'));
     assert.equal(sent[0], `Mira: ${paceAckText('de')}`);
@@ -144,10 +144,10 @@ describe('acknowledgement under the agent\'s name (spec 2042 §5.8)', () => {
   });
 });
 
-// discord#6 live run: a facilitator's turn posts its handshake and the vote
+// discord#6 live run: a moderator's turn posts its handshake and the vote
 // through the bot itself; the acknowledgement then came AFTER them ("On it.
 // This will take a moment." below the result). Once the bot has said
-// something in the conversation during the turn, there is nothing to announce.
+// something in the chat during the turn, there is nothing to announce.
 describe('no acknowledgement after the bot already posted in the turn', () => {
   it('the bot posted in the channel since the turn started: the acknowledgement is left out', async () => {
     const posts = new OwnPosts();

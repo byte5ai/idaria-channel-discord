@@ -34,7 +34,7 @@ export interface DiscordRenderResult {
   /**
    * The decorations this render attached to the message, by registry id.
    * Always empty today: the AI disclosure line is part of `answer.text`
-   * (the kernel folds it in by the operator's frequency setting), so the
+   * (the kernel folds it in by the administrator's frequency setting), so the
    * channel adds nothing of its own. Every id listed here must pass
    * `admitDecorations(DISCORD_CHANNEL_TYPE, …)`.
    */
@@ -42,8 +42,8 @@ export interface DiscordRenderResult {
 }
 
 export interface RenderContext {
-  /** Conversation key for the speaker history (name-line decision). */
-  conversationKey: string;
+  /** Chat key for the speaker history (name-line decision). */
+  chatKey: string;
   speakerHistory: SpeakerHistoryStore;
   /**
    * Spec 2042 §5.3 — the bot IS one agent (its own bot): Discord shows the
@@ -58,10 +58,10 @@ export interface RenderContext {
  *
  * The SDK's reference renderer decides the text: a name line only where INV-4
  * asks for one (the shared bot carries several agents, so the SDK adds it
- * when several agents speak in the conversation; an agent's own bot never
+ * when several agents speak in the chat; an agent's own bot never
  * needs one, `nativeIdentity`), only the failure line of a
  * colleague's contribution (ADR 0379), a `system` notice as its own text, cards as numbered text. No
- * verifier badge, consulted footer, follow-up list, disclaimer, privacy
+ * fact-check badge, consulted footer, follow-up list, disclaimer, privacy
  * receipt or buttons: their purpose lives in the structured answer.
  *
  * Discord renders Markdown natively, so the text is passed through almost
@@ -72,7 +72,7 @@ export interface RenderContext {
 export function renderAnswer(a: SemanticAnswer, ctx: RenderContext): DiscordRenderResult {
   const plain = renderPlainAnswer(a, {
     nativeIdentity: ctx.nativeIdentity === true,
-    conversationKey: ctx.conversationKey,
+    chatKey: ctx.chatKey,
     speakerHistory: ctx.speakerHistory,
   });
   const parts: string[] = [];

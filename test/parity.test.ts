@@ -1,5 +1,5 @@
 // Spec 2042 criterion 30 (channel parity): choosing an agent, giving a
-// contribution in a facilitation and answering a poll all work through plain
+// contribution in a moderation and answering a poll all work through plain
 // text in Discord. Each is driven from a typed message through the turn to the
 // rendered Discord text.
 import assert from 'node:assert/strict';
@@ -23,10 +23,10 @@ const SYSTEM = { kind: 'system' } as const;
 function typed(text: string): IncomingTurn {
   return {
     channelId: 'de.byte5.channel.discord',
-    conversationId: 'chan-1',
+    chatId: 'chan-1',
     channelType: 'discord',
     channelKey: 'chan-1',
-    conversationType: 'group',
+    chatType: 'group',
     userRef: { kind: 'discord-user', id: 'u1', displayName: 'Uli' },
     text,
     metadata: { guildId: 'g1', messageId: 'm1' },
@@ -58,7 +58,7 @@ async function say(deps: TurnDeps, text: string): Promise<string> {
   const answer = await planTurn(deps, typed(text)).run();
   assert.ok(answer, 'an answer');
   return renderAnswer(answer, {
-    conversationKey: 'discord:chan-1',
+    chatKey: 'discord:chan-1',
     speakerHistory: new InMemorySpeakerHistoryStore(),
   }).content;
 }
@@ -71,7 +71,7 @@ describe('criterion 30: plain-text parity in Discord', () => {
     assert.deepEqual(seen, ['/agent Mira', '/agents']);
   });
 
-  it('a contribution in a facilitation: a delivered one is not repeated under the answer (ADR 0379)', async () => {
+  it('a contribution in a moderation: a delivered one is not repeated under the answer (ADR 0379)', async () => {
     const { deps } = kernel(() => ({
       text: 'Ich fasse zusammen.',
       speaker: MIRA,

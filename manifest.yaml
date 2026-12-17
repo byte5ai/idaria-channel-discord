@@ -5,8 +5,8 @@ schema_version: "1"
 # ---------------------------------------------------------------------------
 # Schema of truth: docs/harness-platform/manifest-schema.v1.yaml (section 14).
 # A channel ROUTES turns — it has NO capabilities / playbook of its own. It
-# receives native Discord Gateway events, translates them to the core
-# IncomingTurn shape, drives the orchestrator's ChatAgent, and renders the
+# receives native Discord Gateway events, translates them to the kernel's
+# IncomingTurn shape, drives the agent runtime's ChatAgent, and renders the
 # answer back to Discord. Auth is a Bot Token from the Discord Developer
 # Portal (Applications → Bot → Token) — collected once at install as a vault
 # secret, exactly like a Telegram BotFather token (not a QR scan).
@@ -17,8 +17,8 @@ identity:
   kind: "channel"
   domain: "discord"
   name: "Discord"
-  version: "0.6.0"                         # === package.json "version"
-  description: "Discord-Channel via discord.js Gateway-Bot. Routet Discord-DMs, @Erwähnungen und die Slash-Commands /ask, /agent und /agents zu den idaria-Agenten."
+  version: "0.7.0"                         # === package.json "version"
+  description: "Discord-Kanal via discord.js Gateway-Bot. Routet Discord-DMs, @Erwähnungen und die Slash-Commands /ask, /agent und /agents zu den idaria-Agenten."
   authors:
     - name: "byte5 GmbH"
       email: "info@idaria.ai"
@@ -33,11 +33,12 @@ compat:
   # The kernel that ships agent channel identities (plugin-api 1.79.0, S7):
   # registerAgentIdentityProvider, asChannelKey per bot, agent_own_bot, the
   # proactive send's speaker and disposer, RoutineTurnInput.conductorBinding.
-  # 0.4.0 raises it to 1.82.0: the conversation provider implements `react`
+  # 0.4.0 raises it to 1.82.0: the chat provider implements `react`
   # (plugin-api 1.82.0, channel-sdk 0.3.9; byte5ai/idaria#2151).
-  # Lower bound = exact @idaria/plugin-api devDependency (ADR 0405 §8); 1.120.0 is
-  # the first version on npm. (Earlier lower bound: 1.82.0.)
-  core: ">=1.120.0 <2.0"
+  # Lower bound = exact @idaria/plugin-api devDependency (ADR 0405 §8). 2.0.0 is
+  # the kernel that renamed its code names to the glossary (byte5ai/idaria#2978):
+  # chatId, chatDelivery, ChatSendProvider. (Earlier lower bounds: 1.120.0, 1.82.0.)
+  core: ">=2.0.0 <3.0"
   node: ">=20"
 
 depends_on: []
@@ -50,7 +51,7 @@ lifecycle:
     secrets: "delete"                       # drops the stored Discord bot token
 
 # ---------------------------------------------------------------------------
-# Setup. The bot token IS a credential, so unlike the WhatsApp QR flow it is
+# Setup. The bot token IS a secret, so unlike the WhatsApp QR flow it is
 # collected here at install (type: secret → vault, read via ctx.secrets). The
 # remaining fields only tune routing/access policy and are plain config
 # (ctx.config.get).
@@ -73,9 +74,9 @@ setup:
       2. Paste this value below as **Discord Bot Token**. It is stored encrypted
          in the vault and **shown only once** — if lost, just "Reset Token" again.
 
-      ### 3. Intents (only for "Respond to every message", facilitators and server channels)
+      ### 3. Intents (only for "Respond to every message", moderators and server channels)
       The default (DMs + @mention) needs **no** privileged intent. Only if you set
-      *Behaviour in servers* to **Respond to every message**, or a facilitator
+      *Behaviour in servers* to **Respond to every message**, or a moderator
       agent should moderate a server channel (it has to read messages that do
       not mention it):
       - Bot tab → **Privileged Gateway Intents** → enable **Message Content Intent** → **Save**.
@@ -104,7 +105,7 @@ setup:
 
       ### 5. Done
       Paste the token below and install. You'll see the connection status and the
-      invite URL afterwards in the plugin admin UI.
+      invite URL afterwards on the plugin's page in idaria Admin.
     de: |
       ## Discord-Bot anlegen
 
@@ -122,10 +123,10 @@ setup:
          verschlüsselt im Vault gespeichert und **nur einmal angezeigt** — bei
          Verlust einfach erneut „Reset Token".
 
-      ### 3. Intents (nur bei „Auf jede Nachricht", Facilitatoren und Server-Kanälen)
+      ### 3. Intents (nur bei „Auf jede Nachricht", Moderatoren und Server-Kanälen)
       Standard (DMs + @Erwähnung) braucht **kein** privilegiertes Intent. Nur wenn
       du *Verhalten in Servern* auf **Auf jede Nachricht** stellst, oder wenn ein
-      Facilitator-Agent einen Server-Kanal moderieren soll (er muss Nachrichten
+      Moderator-Agent einen Server-Kanal moderieren soll (er muss Nachrichten
       ohne Erwähnung lesen):
       - Bot-Tab → **Privileged Gateway Intents** → **Message Content Intent** aktivieren → **Save**.
 
@@ -155,7 +156,7 @@ setup:
 
       ### 5. Fertig
       Token unten einsetzen und installieren. Den Verbindungsstatus und die
-      Einladungs-URL siehst du danach in der Plugin-Admin-UI.
+      Einladungs-URL siehst du danach auf der Seite des Plugins in idaria Admin.
   fields:
     - key: "discord_bot_token"
       type: "secret"
@@ -185,7 +186,7 @@ setup:
     - key: "message_content_intent"
       type: "boolean"
       label: "Message-Content-Intent anfordern"
-      help: "Nötig für 'Auf jede Nachricht' und damit ein Facilitator-Agent einen Server-Kanal moderieren kann (er liest dann auch Nachrichten ohne Erwähnung). Fordert das privilegierte Message-Content-Intent an — das musst du im Developer Portal → Bot → 'Privileged Gateway Intents' separat aktivieren, sonst schlägt der Login fehl. Für DMs und @Erwähnungen NICHT nötig."
+      help: "Nötig für 'Auf jede Nachricht' und damit ein Moderator-Agent einen Server-Kanal moderieren kann (er liest dann auch Nachrichten ohne Erwähnung). Fordert das privilegierte Message-Content-Intent an — das musst du im Developer Portal → Bot → 'Privileged Gateway Intents' separat aktivieren, sonst schlägt der Login fehl. Für DMs und @Erwähnungen NICHT nötig."
       required: false
       default: false
 
@@ -221,13 +222,13 @@ setup:
 
 # ---------------------------------------------------------------------------
 # Permissions. The bot token lives in the vault (ctx.secrets). No per-session
-# auth-state is persisted (the static token is the only credential), so memory
-# stays empty. network.outbound is descriptive for the operator permissions
+# auth-state is persisted (the static token is the only secret), so memory
+# stays empty. network.outbound is descriptive for the administrator's permissions
 # summary — discord.js opens its OWN Gateway WebSocket + REST calls, it does
 # not route through ctx.http.
 #
 # Discord-side bot permissions are not declared here but in the OAuth2 invite
-# URL the admin UI shows (View Channel, Send Messages, Embed Links, Read
+# URL the plugin's page in idaria Admin shows (View Channel, Send Messages, Embed Links, Read
 # Message History, Add Reactions). Reactions (spec 2043 §5.14) are a REST call
 # to discord.com (`PUT /channels/{id}/messages/{id}/reactions/{emoji}/@me`),
 # already covered by the outbound hosts below.
@@ -258,13 +259,13 @@ permissions:
 # `ctx.services.get`, retiring the `@idaria/channel-discord` row in
 # `STANDALONE_LEGACY_SERVICE_GRANTS_2026_08_20`.
 #
-# `requires:` — `chatAgent@^1` is the orchestrator-published ChatAgentBundle
-# (`resolveChatAgent` throws "orchestrator unavailable" when absent), and
+# `requires:` — `chatAgent@^1` is the ChatAgentBundle the agent runtime publishes
+# (`resolveChatAgent` throws "agent runtime unavailable" when absent), and
 # `@idaria/orchestrator` declares `provides: chatAgent@1`, so the capability
-# resolver resolves the edge and orders the orchestrator first.
+# resolver resolves the edge and orders the agent runtime first.
 #
-# `optional_requires:` — `channelResolver@1` is the multi-orchestrator
-# per-turn router, published by the middleware kernel rather than a plugin
+# `optional_requires:` — `channelResolver@1` is the per-turn agent
+# router, published by the kernel rather than a plugin
 # manifest, and its absence is survivable (every turn falls back to the
 # default chatAgent). A `requires:` entry would be permanently unresolved and
 # drop the channel from the eligible set; `optional_requires:` grants the same
@@ -281,13 +282,13 @@ optional_requires:
   # (triggers, routines) and deliveries go out through the bot they were set
   # on. Absent = agents set no triggers here.
   - "routinesIntegration@1"
-  # Kernel-side (middleware/src/index.ts), never provided by a plugin: a
+  # Kernel-side (kernel/src/index.ts), never provided by a plugin: a
   # server-channel turn installs its participants in the turn context, so the
   # audience floor knows who is in the room (spec 2043, discord#6).
   - "turnContext@1"
 provides: []
 
-# Generic admin-UI iframe surface (rendered by web-ui for any plugin that
+# Generic admin-UI iframe surface (rendered by idaria Admin for any plugin that
 # declares admin_ui_path). Shows connection status, the linked bot identity,
 # and the OAuth2 invite URL to add the bot to a server.
 admin_ui_path: "/api/discord-channel/admin/index.html"
